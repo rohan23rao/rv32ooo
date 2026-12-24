@@ -3,8 +3,8 @@
 // Decode corrects what it can without executing anything: a jal or a taken
 // branch the BTB had no or a wrong target for, a return whose target is on
 // the return stack, and a prediction on something that is not a branch. It
-// then redirects fetch, two cycles after the wrong group instead of the seven
-// or so of an execution redirect.
+// then redirects fetch, from a register, so the wrong path lasts three groups
+// and not until the branch has been executed.
 //
 // Redirect priority: commit (exception, mret), then branch, then decode.
 
@@ -173,7 +173,7 @@ module frontend
         fix_pc[s]      = direct_tgt[s];
         taken_fixed[s] = 1'b1;
       end else if (is_ret[s]) begin
-        fix[s]         = !fb_data[s].pred_taken || 
+        fix[s]         = !fb_data[s].pred_taken ||
                          !sum_eq({ras_top, 2'b00}, 32'd4, {fb_data[s].pred_tgt, 2'b00});
         fix_pc[s]      = ret_pc;
         taken_fixed[s] = 1'b1;

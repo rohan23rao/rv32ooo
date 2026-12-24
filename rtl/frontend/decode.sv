@@ -25,7 +25,6 @@ module decode
   logic [6:0]  f7;
   logic [31:0] imm_i, imm_s, imm_b, imm_u, imm_j;
   logic [31:0] direct;
-  logic        link_rd, link_rs1;
 
   assign insn   = ent_i.insn;
   assign pc     = {ent_i.pc, 2'b00};

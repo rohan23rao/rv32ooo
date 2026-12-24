@@ -162,7 +162,8 @@ package ooo_pkg;
     sq_idx_t     sq;
   } iq_uop_t;
 
-  // Broadcast in the cycle a branch resolves.
+  // What a branch turned out to be. Broadcast from a register, in the cycle
+  // after the one it was compared in.
   typedef struct packed {
     logic        valid;
     logic        mispredict;
