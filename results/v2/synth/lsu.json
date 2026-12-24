@@ -1,0 +1,40 @@
+{
+  "top": "lsu",
+  "pdk": "asap7",
+  "corner": "tt",
+  "target_ps": 250.0,
+  "sram": "blackbox",
+  "flattened": true,
+  "abc_effort": "high",
+  "cells": 6956,
+  "flops": 1323,
+  "area_um2": 916.1342999999999,
+  "fanout_buffers": 19,
+  "sram_clk_to_q_ps": 200,
+  "sram_setup_ps": 50,
+  "min_period_ns": 1.0571,
+  "critical_path": {
+    "start": "l_valid_q_$_DFF_PN0__Q_7",
+    "end": "dc_req_addr_o[24]",
+    "levels": 16,
+    "blocks": {}
+  },
+  "fmax_mhz": 946.0,
+  "worst_stage_ns": 0.0812,
+  "worst_stage_fanout": 6,
+  "yosys_seconds": 4.4,
+  "liberty": "asap7_rvt_tt.lib",
+  "outdir": "syn/out/lsu.asap7.tt",
+  "tried": [
+    {
+      "target_ps": 250.0,
+      "critical_path_ns": 1.0571,
+      "cells": 6956,
+      "area_um2": 916.1342999999999
+    }
+  ],
+  "corners": {
+    "tt": 1.0571,
+    "ss": 1.5856
+  }
+}
