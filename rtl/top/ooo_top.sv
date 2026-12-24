@@ -20,7 +20,7 @@ module ooo_top
   logic              ic_req_valid, ic_req_ready, ic_kill, ic_resp_hit, ic_miss;
   logic [31:3]       ic_req_addr;
   logic [63:0]       ic_resp_data;
-  logic              dc_req_valid, dc_req_ready, dc_req_we, dc_s1_kill, dc_resp_hit;
+  logic              dc_req_valid, dc_ld_ready, dc_st_ready, dc_req_we, dc_s1_kill, dc_resp_hit;
   logic              dc_store_done, dc_miss;
   logic [31:2]       dc_req_addr;
   logic [31:0]       dc_req_wdata, dc_resp_data;
@@ -42,7 +42,8 @@ module ooo_top
     .ic_resp_data_i  (ic_resp_data),
     .ic_miss_i       (ic_miss),
     .dc_req_valid_o  (dc_req_valid),
-    .dc_req_ready_i  (dc_req_ready),
+    .dc_ld_ready_i   (dc_ld_ready),
+    .dc_st_ready_i   (dc_st_ready),
     .dc_req_we_o     (dc_req_we),
     .dc_req_addr_o   (dc_req_addr),
     .dc_req_wdata_o  (dc_req_wdata),
@@ -73,7 +74,8 @@ module ooo_top
   dcache u_dcache (
     .clk, .rst_n,
     .req_valid_i      (dc_req_valid),
-    .req_ready_o      (dc_req_ready),
+    .ld_ready_o       (dc_ld_ready),
+    .st_ready_o       (dc_st_ready),
     .req_we_i         (dc_req_we),
     .req_addr_i       (dc_req_addr),
     .req_wdata_i      (dc_req_wdata),

@@ -65,7 +65,8 @@ module lsu
 
   // D-cache
   output logic              dc_req_valid_o,
-  input  logic              dc_req_ready_i,
+  input  logic              dc_ld_ready_i,
+  input  logic              dc_st_ready_i,
   output logic              dc_req_we_o,
   output logic [31:2]       dc_req_addr_o,
   output logic [31:0]       dc_req_wdata_o,
@@ -225,10 +226,10 @@ module lsu
   // ---- cache port: loads first, unless the store queue is full ----
   logic st_req, ld_go, st_go;
   assign st_req = s_valid_q[s_head_q] && s_cmt_q[s_head_q] && !s_sent_q;
-  assign ld_go  = pick_v && dc_req_ready_i && !(st_req && (sq_free_o == '0));
-  assign st_go  = st_req && dc_req_ready_i && !ld_go;
+  assign ld_go  = pick_v && dc_ld_ready_i && !(st_req && (sq_free_o == '0));
+  assign st_go  = st_req && dc_st_ready_i && !ld_go;
 
-  assign dc_req_valid_o = pick_v || st_req;
+  assign dc_req_valid_o = ld_go || st_go;
   assign dc_req_we_o    = !ld_go;
   assign dc_req_addr_o  = ld_go ? p_addr[31:2] : s_addr_q[s_head_q];
   assign dc_req_wdata_o = s_data_q[s_head_q];
@@ -465,7 +466,7 @@ module lsu
 
 `ifndef SYNTHESIS
   a_store_committed : assert property (@(posedge clk) disable iff (!rst_n)
-    dc_req_valid_o && dc_req_ready_i && dc_req_we_o |-> s_valid_q[s_head_q] && s_cmt_q[s_head_q])
+    dc_req_valid_o && dc_req_we_o |-> s_valid_q[s_head_q] && s_cmt_q[s_head_q])
     else $error("lsu: a store went to the cache before it committed");
   a_load_waits : assert property (@(posedge clk) disable iff (!rst_n)
     ld_go |-> ((l_older_q[pick] & s_valid_q & ~s_addr_v_q) == '0))

@@ -18,7 +18,8 @@ module dcache
   input  logic              rst_n,
 
   input  logic              req_valid_i,
-  output logic              req_ready_o,
+  output logic              ld_ready_o,
+  output logic              st_ready_o,
   input  logic              req_we_i,
   input  logic [31:2]       req_addr_i,
   input  logic [31:0]       req_wdata_i,
@@ -73,8 +74,12 @@ module dcache
   assign st_hit      = s1_valid_q && s1_we_q && hit;
   assign miss_o      = (state_q == IDLE) && s1_valid_q && !hit && (s1_we_q || !s1_kill_i);
 
-  assign req_ready_o = (state_q == IDLE) && !(s1_valid_q && s1_we_q);
-  assign fire        = req_valid_i && req_ready_o;
+  // A load can follow a load every cycle. A store waits until S1 is empty: the
+  // load ahead of it may miss, and the store would be left in S1 with the port
+  // gone.
+  assign ld_ready_o  = (state_q == IDLE) && !(s1_valid_q && s1_we_q);
+  assign st_ready_o  = (state_q == IDLE) && !s1_valid_q;
+  assign fire        = req_valid_i && (req_we_i ? st_ready_o : ld_ready_o);
   assign last_beat   = (beat_q == BEAT_W'(BEATS - 1));
   assign fill_we     = (state_q == FILL) && mem_resp_valid_i;
   assign fill_last   = fill_we && last_beat;
@@ -198,7 +203,6 @@ module dcache
   assign unused = ^tag_r;
 
 `ifndef SYNTHESIS
-  // a store waits for S1 to clear, so the refill's request never needs two
   a_dc_store_alone : assert property (@(posedge clk) disable iff (!rst_n)
     s1_valid_q && s1_we_q |-> (state_q == IDLE))
     else $error("dcache: a store reached S1 during a refill");

@@ -18,7 +18,8 @@ module ooo_core
 
   // D-cache
   output logic              dc_req_valid_o,
-  input  logic              dc_req_ready_i,
+  input  logic              dc_ld_ready_i,
+  input  logic              dc_st_ready_i,
   output logic              dc_req_we_o,
   output logic [31:2]       dc_req_addr_o,
   output logic [31:0]       dc_req_wdata_o,
@@ -217,7 +218,7 @@ module ooo_core
     .commit_i     (commit),
     .br_i         (br),
     .flush_i      (flush),
-    .dc_req_valid_o, .dc_req_ready_i, .dc_req_we_o, .dc_req_addr_o,
+    .dc_req_valid_o, .dc_ld_ready_i, .dc_st_ready_i, .dc_req_we_o, .dc_req_addr_o,
     .dc_req_wdata_o, .dc_req_be_o, .dc_s1_kill_o,
     .dc_resp_hit_i, .dc_resp_data_i, .dc_store_done_i
   );
