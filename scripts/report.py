@@ -160,7 +160,8 @@ def layout_table(res):
     print("### Layout\n")
     g = lambda d, *k: d.get(k[0]) if len(k) == 1 else (d.get(k[0]) or {}).get(k[1])
     rows = [("stage", lambda d, r: d["stage"]),
-            ("synthesis clock, same netlist, ns", lambda d, r: fmt(period(r, "ooo_core"))),
+            ("clock before layout, register to register, ns",
+             lambda d, r: fmt(d["before_layout"]["worst"]["min_period_ps"] / 1000)),
             ("clock after layout, register to register, ns", lambda d, r: fmt(d["min_period_ps"] / 1000)),
             ("period asked for, ns", lambda d, r: fmt(d["target_period_ps"] / 1000)),
             ("setup slack, register to register, ps", lambda d, r: fmt(d["reg_to_reg_slack_ps"], 0)),
@@ -177,7 +178,7 @@ def layout_table(res):
             ("hold buffers", lambda d, r: fmt(g(d, "cells", "hold buffers") or 0, 0)),
             ("clock buffers", lambda d, r: fmt(g(d, "cells", "clock buffers"), 0)),
             ("power, mW", lambda d, r: fmt(d.get("power_mw"), 1)),
-            ("worst IR drop, mV", lambda d, r: fmt(d.get("ir_drop_mv"), 1))]
+            ("worst IR drop, mV", lambda d, r: fmt(d.get("ir_drop_mv"), 1) if d.get("ir_drop_mv") else NOT_RUN)]
     table([""] + [n for n, _, _ in lay], [[n] + [f(d, r) for _, d, r in lay] for n, f in rows])
 
 

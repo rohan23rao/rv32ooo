@@ -137,6 +137,24 @@ def picture(rep, lab, path, reg, img):
     fig.savefig(img, dpi=200, bbox_inches="tight", facecolor="white")
 
 
+def before_layout(name, period, reg):
+    """Register-to-register timing of the netlist the layout started from."""
+    glb = lambda pin: re.sub(r"[\[\]\\\\]+", "*", pin.rsplit("/", 1)[0])
+    env = dict(os.environ, PNR_LIB=blocks.LIB, PNR_NET=os.path.join(HERE, "out", name, "netlist.v"),
+               PNR_TOP="ooo_core", PNR_PERIOD_PS=str(period), PNR_FROM=glb(reg["start"]), PNR_TO=glb(reg["end"]))
+    t = subprocess.run(["sta", "-no_splash", "-exit", os.path.join(HERE, "before.tcl")],
+                       env=env, capture_output=True, text=True).stdout
+    out = {}
+    for ln in t.splitlines():
+        w = ln.split()
+        if w and w[0] in ("WORST", "SAME"):
+            out[w[0]] = {"slack_ps": round(float(w[1]), 1), "start": w[2], "end": w[3],
+                         "min_period_ps": round(period - float(w[1]) / 0.95, 1)}
+    if "WORST" not in out:
+        raise SystemExit("before.tcl: " + t[-1500:])
+    return {"worst": out["WORST"], "path_that_is_worst_after_layout": out.get("SAME")}
+
+
 def flow_metrics(name):
     """What the flow itself logged, last stage wins."""
     m = {}
@@ -192,9 +210,11 @@ def main():
         "vias": pick("detailedroute__route__vias"),
         "route_drc_errors": pick("detailedroute__route__drc_errors"),
         "antenna_violations": pick("detailedroute__antenna__violating__nets"),
+        "power_mw": m["finish__power__total"] * 1000 if "finish__power__total" in m else None,
         "ir_drop": {k: v for k, v in m.items() if "design_powergrid" in k and "worst" in k},
         "wirelength_by_driver_mm": hpwl_by_block(rep, lab),
         "worst_path": strip(reg),
+        "before_layout": before_layout(a.name, a.period, reg),
         "worst_path_into": {k.rstrip("."): strip(v[0]) for k, v in paths.items() if k not in ("reg", "hold")},
     }
     rl = os.path.join(HERE, "out", a.name, "route.log")

@@ -29,7 +29,7 @@ export POST_FLOORPLAN_TCL = $(PNR_DIR)/regions.tcl
 export PRE_DETAIL_PLACE_TCL = $(PNR_DIR)/legalize_again.tcl
 endif
 
-# v1 was laid out without this, see docs/layout.md
+# clock delay behind the ports, see docs/layout.md
 ifneq ($(PNR_IO_LATENCY_PS),)
 export PRE_CTS_TCL = $(PNR_DIR)/ports_after_cts.tcl
 endif
