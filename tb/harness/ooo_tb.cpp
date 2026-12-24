@@ -264,6 +264,12 @@ struct Memory {
 };
 
 // ---------------------------------------------------------------- main
+struct __attribute__((packed)) Pins {     // read back by gate_tb.cpp
+  uint8_t ctl;                            // ready, resp valid, req valid, req we
+  uint32_t addr;
+  uint64_t wdata, rdata;
+};
+
 int main(int argc, char** argv) {
   std::map<std::string, std::string> a;
   bool log = false;
@@ -299,6 +305,7 @@ int main(int argc, char** argv) {
     tfp->open(a["trace"].c_str());
   }
 #endif
+  Pins pins = {};
   uint64_t t = 0, cycle = 0, max_cycles = num("max-cycles", 20000000);
   auto tick = [&]() {
     top.clk = 0;
@@ -308,6 +315,9 @@ int main(int argc, char** argv) {
     if (tfp) tfp->dump(t);
 #endif
     t++;
+    pins = {(uint8_t)(top.mem_req_ready_i | top.mem_resp_valid_i << 1 |
+                      top.mem_req_valid_o << 2 | top.mem_req_we_o << 3),
+            (uint32_t)top.mem_req_addr_o, top.mem_req_wdata_o, top.mem_resp_data_i};
     if (top.rst_n) mem.clock(&top);
     top.clk = 1;
     top.eval();
@@ -327,14 +337,21 @@ int main(int argc, char** argv) {
   ctx.assertOn(true);
   top.rst_n = 1;
 
+  // --record: the pins of ooo_top in every cycle since reset, for replaying the
+  // program into the mapped netlist (gate_tb.cpp)
+  FILE* rec = a.count("record") ? fopen(a["record"].c_str(), "wb") : nullptr;
+  uint64_t roi_start = 0, roi_end = 0;
+
   std::string why;
   while (!sim.done && !sim.failed && why.empty()) {
     // the measured region starts and ends one cycle after its store commits
     top.stat_clear_i = sim.roi_event == 1;
     top.stat_dump_i  = sim.roi_event == 2;
-    if (sim.roi_event == 2) sim.roi_done = true;
+    if (sim.roi_event == 1) roi_start = cycle;
+    if (sim.roi_event == 2) { sim.roi_done = true; roi_end = cycle; }
     sim.roi_event = 0;
     tick();
+    if (rec) fwrite(&pins, sizeof pins, 1, rec);
     cycle++;
     if (ctx.gotError() || ctx.gotFinish()) why = "assertion failed";
     else if (cycle > sim.last_commit_cycle + 3000) why = "hang: nothing committed for 3000 cycles";
@@ -347,6 +364,7 @@ int main(int argc, char** argv) {
   if (tfp) tfp->close();
 #endif
 
+  if (rec) fclose(rec);
   if (a.count("stats") && !sim.failed) {
     std::ofstream o(a["stats"]);
     o << "{\n";
@@ -354,6 +372,7 @@ int main(int argc, char** argv) {
       o << "  \"" << sim.stats[i].first << "\": " << sim.stats[i].second << ",\n";
     std::string c;
     for (char ch : sim.console) { if (ch == '\n') c += "\\n"; else if (ch == '"') c += "\\\""; else if (ch >= 32) c += ch; }
+    o << "  \"roi_start\": " << roi_start << ",\n  \"roi_end\": " << roi_end << ",\n";
     o << "  \"mem_reads\": " << mem.reads << ",\n  \"mem_write_beats\": " << mem.writes
       << ",\n  \"console\": \"" << c << "\"\n}\n";
   }
