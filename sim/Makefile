@@ -106,7 +106,7 @@ build: $(CONFIGS:%=build-%)
 # with waveforms: slower, only for `make waves`
 build-trace:
 	@mkdir -p $(BUILD)/trace_$(CFG)
-	@$(VERILATOR) $(VFLAGS) --trace-fst --trace-structs $(DEF_$(CFG)) --Mdir $(BUILD)/trace_$(CFG) \
+	@$(VERILATOR) $(VFLAGS) --trace-fst --trace-structs --trace-max-array 256 $(DEF_$(CFG)) --Mdir $(BUILD)/trace_$(CFG) \
 	  -CFLAGS "$(VCFLAGS)" -LDFLAGS "$(VLDFLAGS)" \
 	  $(RTL_SRCS) $(TB_SRCS) $(TB_DIR)/harness/ooo_tb.cpp > $(BUILD)/trace.log 2>&1 \
 	  || { tail -40 $(BUILD)/trace.log; exit 1; }
