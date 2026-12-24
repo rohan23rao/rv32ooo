@@ -127,8 +127,8 @@ arrives later than one that is not.
 
 **What did not help.** I expected to gain from not comparing tags in queue
 entries that are empty or already ready. Matmul stayed at 6.1 pJ
-and branchy at 10.8. The tags on the bus change
-less often than I thought, and the gates that block them cost as much. It is not
+and branchy at 10.8. My guess is that the gates which
+block the tags cost about what they save; I did not look further. It is not
 in. Gating groups of two flops saved another 6% on matmul and branchy, but nearly all of
 it in the predictor's counters, and it put a clock gate on every pair. That is a
 bad trade once there is a clock tree, so I kept four.
@@ -196,8 +196,9 @@ flops are clocked for more cycles.
 
 **What went wrong on the way.** The wakeup and select loop cannot take a
 register: an ALU result has to wake its consumer for the very next cycle, and a
-bubble there costs every dependent pair. I looked at that loop first because it
-is the famous one. It was fifth.
+bubble there costs every dependent pair. So everything around it had to get
+shorter instead, which is why the port is chosen earlier. In v1 it was only the fifth
+slowest block, behind the counters, the decode redirect, rename and the ROB.
 
 ### v1: correct and measured
 
