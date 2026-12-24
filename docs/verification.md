@@ -106,8 +106,9 @@ The mutations in `rtl/rename` are also given to the formal run (`--mutants`),
 and the same properties have to fail.
 
 Not proved: the default sizes, the busy table, the issue queue, the load/store unit, and
-anything about the core as a whole. riscv-formal
-was not run and the core has no RVFI port. The testbench collects the same
+anything about the core as a whole. The proofs
+were last run in full on v4. v5 changes only the divider, which none of them reads.
+riscv-formal was not run and the core has no RVFI port. The testbench collects the same
 information at retirement for the comparison with Spike.
 
 ## Gate level

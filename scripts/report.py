@@ -154,12 +154,12 @@ def tables(res):
 
 
 def layout_table(res):
-    lay = [(f"{v}, {k}", d, res[v]) for v in res for k, d in res[v]["layout"].items()]
+    lay = [(f"{v}, {k.removesuffix('_grt')}", d, res[v]) for v in res for k, d in res[v]["layout"].items()]
     if not lay:
         return
     print("### Layout\n")
     g = lambda d, *k: d.get(k[0]) if len(k) == 1 else (d.get(k[0]) or {}).get(k[1])
-    rows = [("stage", lambda d, r: d["stage"]),
+    rows = [("how far", lambda d, r: {"6_final": "routed, extracted", "5_1_grt": "global route"}[d["stage"]]),
             ("clock before layout, register to register, ns",
              lambda d, r: fmt(d["before_layout"]["worst"]["min_period_ps"] / 1000)),
             ("clock after layout, register to register, ns", lambda d, r: fmt(d["min_period_ps"] / 1000)),
