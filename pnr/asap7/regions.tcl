@@ -8,9 +8,11 @@
 #   |                           |
 #   +---------------------------+
 
-set util   0.72
-set height 0.42
+set util   0.60
+set height 0.50
 set order  {issue regfile execute}
+# channel between two regions, for buffers that belong to neither
+set gap    2.16
 
 set block [ord::get_db_block]
 set dbu   [$block getDbUnitsPerMicron]
@@ -37,7 +39,7 @@ if {$gone > 5000} { error "regions: instance names do not match" }
 
 set total 0
 foreach b $order { set total [expr {$total + $a($b)}] }
-set x  [expr {[$core xMin] / double($dbu) + ($W - $total / ($util * $h)) / 2}]
+set x  [expr {[$core xMin] / double($dbu) + ($W - $total / ($util * $h) - 2 * $gap) / 2}]
 set y0 [expr {[$core yMin] / double($dbu) + ($H - $h) / 2}]
 foreach b $order {
   set w [expr {$a($b) / ($util * $h)}]
@@ -53,5 +55,5 @@ foreach b $order {
     [expr {int($x1 * $dbu)}] [expr {int($yb * $dbu)}]
   set g [odb::dbGroup_create $r "g_$b"]
   foreach i $insts($b) { $g addInst $i }
-  set x [expr {$x + $w}]
+  set x [expr {$x + $w + $gap}]
 }
