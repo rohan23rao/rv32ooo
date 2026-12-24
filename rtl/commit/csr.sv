@@ -133,21 +133,38 @@ module csr
     end
   end
 
+  // Counted one cycle late, which nothing can see: a csr instruction runs
+  // alone, after everything before it has retired.
+  logic [1:0] n_ret_q;
+  logic [2:0] ev_q;
+  logic       apply_ret, cyc_c_q, ret_c_q;
+  assign apply_ret = apply && ((pend_addr_q == CSR_MINSTRET) || (pend_addr_q == CSR_MINSTRETH));
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) n_ret_q <= '0;
+    // a write replaces the count of the instruction that does it
+    else        n_ret_q <= apply_ret ? 2'd0 : {1'b0, commit_i[0].valid} + {1'b0, commit_i[1].valid};
+  end
+
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       mcycle_q   <= '0;
+      cyc_c_q    <= 1'b0;
+      ev_q       <= '0;
+      ret_c_q    <= 1'b0;
       minstret_q <= '0;
       for (int i = 0; i < 3; i++) hpm_q[i] <= '0;
     end else begin
-      mcycle_q   <= mcycle_q + 64'd1;
-      minstret_q <= minstret_q + 64'({1'b0, commit_i[0].valid} + {1'b0, commit_i[1].valid});
-      if (ev_mispredict_i) hpm_q[0] <= hpm_q[0] + 32'd1;
-      if (ev_dmiss_i)      hpm_q[1] <= hpm_q[1] + 32'd1;
-      if (ev_imiss_i)      hpm_q[2] <= hpm_q[2] + 32'd1;
-      // a write replaces the count of the instruction that does it
+      // The upper half gets the carry a cycle late. minstret is still when it
+      // is read. mcycle has to be read upper, lower, upper on RV32 anyway.
+      {cyc_c_q, mcycle_q[31:0]}   <= {1'b0, mcycle_q[31:0]} + 33'd1;
+      {ret_c_q, minstret_q[31:0]} <= {1'b0, minstret_q[31:0]} + 33'(n_ret_q);
+      mcycle_q[63:32]   <= mcycle_q[63:32] + 32'(cyc_c_q);
+      minstret_q[63:32] <= minstret_q[63:32] + 32'(ret_c_q);
+      ev_q <= {ev_imiss_i, ev_dmiss_i, ev_mispredict_i};
+      for (int i = 0; i < 3; i++) if (ev_q[i]) hpm_q[i] <= hpm_q[i] + 32'd1;
       if (apply) begin
         unique case (pend_addr_q)
-          CSR_MCYCLE:    mcycle_q[31:0]    <= pend_data_q;
+          CSR_MCYCLE:    {cyc_c_q, mcycle_q[31:0]} <= {1'b0, pend_data_q};
           CSR_MCYCLEH:   mcycle_q[63:32]   <= pend_data_q;
           CSR_MINSTRET:  minstret_q[31:0]  <= pend_data_q;
           CSR_MINSTRETH: minstret_q[63:32] <= pend_data_q;
