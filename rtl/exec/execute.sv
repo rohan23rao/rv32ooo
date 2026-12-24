@@ -67,8 +67,12 @@ module execute
     else        rr_valid_q <= iss_valid_i;
   end
   always_ff @(posedge clk) begin // no-reset: qualified by rr_valid_q
-    rr_uop_q  <= iss_uop_i;
-    rr_mask_q <= iss_mask_i;
+    for (int p = 0; p < 3; p++) begin
+      if (iss_valid_i[p]) begin     // an idle port holds still
+        rr_uop_q[p]  <= iss_uop_i[p];
+        rr_mask_q[p] <= iss_mask_i[p];
+      end
+    end
   end
 
   preg_t [5:0]       raddr;
@@ -105,6 +109,10 @@ module execute
   iq_uop_t [2:0]     x_uop_q;
   br_mask_t [2:0]    x_mask_q;
   logic [2:0][31:0]  x_a_q, x_b_q;
+  logic [31:0]       x_mul_a_q, x_mul_b_q;
+  logic              rr_mul;
+
+  assign rr_mul = rr_valid_q[0] && (rr_uop_q[0].fu == FU_MUL);
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -116,10 +124,20 @@ module execute
   end
   always_ff @(posedge clk) begin // no-reset: qualified by x_valid_q
     for (int p = 0; p < 3; p++) begin
-      x_uop_q[p]  <= rr_uop_q[p];
-      x_mask_q[p] <= br_clear(br_o, rr_mask_q[p]);
-      x_a_q[p]    <= rr_uop_q[p].op1_pc  ? {rr_uop_q[p].pc, 2'b00} : src[2*p];
-      x_b_q[p]    <= rr_uop_q[p].op2_imm ? rr_uop_q[p].imm         : src[2*p+1];
+      if (rr_valid_q[p]) begin
+        x_uop_q[p]  <= rr_uop_q[p];
+        x_mask_q[p] <= br_clear(br_o, rr_mask_q[p]);
+      end
+      if (rr_valid_q[p] && !((p == 0) && rr_mul)) begin
+        x_a_q[p] <= rr_uop_q[p].op1_pc  ? {rr_uop_q[p].pc, 2'b00} : src[2*p];
+        x_b_q[p] <= rr_uop_q[p].op2_imm ? rr_uop_q[p].imm         : src[2*p+1];
+      end
+    end
+    // The multiplier has its own operands, so that it does not switch with
+    // every ALU instruction, nor ALU 0 with a multiply.
+    if (rr_mul) begin
+      x_mul_a_q <= src[0];
+      x_mul_b_q <= src[1];
     end
   end
 
@@ -156,8 +174,8 @@ module execute
     .en1_i    (x0_mul),
     .en2_i    (m3_valid_q),
     .funct3_i (x_uop_q[0].funct3),
-    .a_i      (x_a_q[0]),
-    .b_i      (x_b_q[0]),
+    .a_i      (x_mul_a_q),
+    .b_i      (x_mul_b_q),
     .y_o      (mul_y)
   );
 
@@ -171,10 +189,14 @@ module execute
     end
   end
   always_ff @(posedge clk) begin // no-reset: qualified by the valid bits
-    m3_mask_q <= br_clear(br_o, x_mask_q[0]);
-    m3_tag_q  <= '{wr: x_uop_q[0].wr, pd: x_uop_q[0].pd, rob: x_uop_q[0].rob};
-    m4_mask_q <= br_clear(br_o, m3_mask_q);
-    m4_tag_q  <= m3_tag_q;
+    if (x0_mul) begin
+      m3_mask_q <= br_clear(br_o, x_mask_q[0]);
+      m3_tag_q  <= '{wr: x_uop_q[0].wr, pd: x_uop_q[0].pd, rob: x_uop_q[0].rob};
+    end
+    if (m3_valid_q) begin
+      m4_mask_q <= br_clear(br_o, m3_mask_q);
+      m4_tag_q  <= m3_tag_q;
+    end
   end
 
   // ---- port 0: divider ----
@@ -191,8 +213,7 @@ module execute
   assign div_start = x0_div && x_live[0];
   // The bus is booked for the next cycle. The multiplier cannot wait, the
   // divider can.
-  assign mul_book  = rr_valid_q[0] && (rr_uop_q[0].fu == FU_MUL)
-                  && !br_kill(br_o, rr_mask_q[0]) && !flush_i;
+  assign mul_book  = rr_mul && !br_kill(br_o, rr_mask_q[0]) && !flush_i;
   assign div_book  = (d_state_q == D_RUN) && div_done && !mul_book;
 
   div u_div (
@@ -226,7 +247,7 @@ module execute
     if (div_sel) begin
       d_mask_q <= iss_mask_i[0];
       d_tag_q  <= '{wr: iss_uop_i[0].wr, pd: iss_uop_i[0].pd, rob: iss_uop_i[0].rob};
-    end else begin
+    end else if (br_o.valid) begin
       d_mask_q <= br_clear(br_o, d_mask_q);
     end
   end
@@ -291,8 +312,12 @@ module execute
       br_o  <= '0;
       exc_q <= '0;
     end else begin
-      br_o  <= br_x;
-      exc_q <= exc_br;
+      br_o.valid  <= br_x.valid;
+      exc_q.valid <= exc_br.valid;
+      if (x_valid_q[1] && (x_uop_q[1].fu == FU_BR)) begin  // the rest is read behind valid
+        br_o  <= br_x;
+        exc_q <= exc_br;
+      end
     end
   end
   // an older exception flushing in this cycle overrides both

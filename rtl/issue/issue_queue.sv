@@ -219,7 +219,7 @@ module issue_queue
         rdy2_q[i] <= disp_rdy2_i[1];
         age_q[i]  <= valid_q | ({{(N-1){1'b0}}, disp_valid_i[0]} << idx0);
       end else begin
-        mask_q[i] <= br_clear(br_i, mask_q[i]);
+        if (br_i.valid) mask_q[i] <= br_clear(br_i, mask_q[i]);
         rdy1_q[i] <= rdy1_q[i] || woken(wake_o, uop_q[i].ps1);
         rdy2_q[i] <= rdy2_q[i] || woken(wake_o, uop_q[i].ps2);
         // a new entry is younger than this one

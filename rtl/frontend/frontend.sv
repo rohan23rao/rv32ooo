@@ -199,12 +199,14 @@ module frontend
     else        fix_q <= dec_fix && !flush_i && !br_redirect;
   end
   always_ff @(posedge clk) begin // no-reset: qualified by fix_q
-    dec_redirect_pc  <= fix[0] ? fix_pc[0] : fix_pc[1];
-    dec_redirect_ghr <= fix[0]
-      ? (is_cond[0] ? {dec[0].ghr[GHR_W-2:0], 1'b1} : dec[0].ghr)
-      : (is_cond[1] ? {dec[1].ghr[GHR_W-2:0], 1'b1} : dec[1].ghr);
-    fix_jal_q        <= fix[0] ? is_jal[0] : is_jal[1];
-    btb_pc_d         <= fix[0] ? dec[0].pc : dec[1].pc;
+    if (|fix) begin
+      dec_redirect_pc  <= fix[0] ? fix_pc[0] : fix_pc[1];
+      dec_redirect_ghr <= fix[0]
+        ? (is_cond[0] ? {dec[0].ghr[GHR_W-2:0], 1'b1} : dec[0].ghr)
+        : (is_cond[1] ? {dec[1].ghr[GHR_W-2:0], 1'b1} : dec[1].ghr);
+      fix_jal_q        <= fix[0] ? is_jal[0] : is_jal[1];
+      btb_pc_d         <= fix[0] ? dec[0].pc : dec[1].pc;
+    end
   end
   assign btb_we_d  = dec_redirect && fix_jal_q;
   assign btb_tgt_d = dec_redirect_pc;

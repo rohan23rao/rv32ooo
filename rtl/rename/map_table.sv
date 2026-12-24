@@ -45,6 +45,11 @@ module map_table
   map_t ckpt_q [CKPTS];
   map_t map_s1, map_s2, commit_d;     // after slot 0, after slot 1
 
+  // Read as a whole word. Yosys drops the lower bound of the word, bit 6
+  // here, when a part of it is selected straight out of the array.
+  map_t ckpt_rd;
+  assign ckpt_rd = ckpt_q[restore_id_i];
+
   function automatic preg_t lookup(map_t m, areg_t a);
     preg_t p;
     p = '0;
@@ -82,10 +87,16 @@ module map_table
         commit_q[i] <= preg_t'(i);
       end
     end else begin
-      commit_q <= commit_d;
-      if (flush_i)        spec_q <= commit_d;
-      else if (restore_i) spec_q <= ckpt_q[restore_id_i];
-      else                spec_q <= map_s2;
+      // entry by entry, so that one that is not written is not clocked
+      for (int unsigned i = 1; i < 32; i++) begin
+        if ((commit_we_i[0] && (commit_rd_i[0] == areg_t'(i))) ||
+            (commit_we_i[1] && (commit_rd_i[1] == areg_t'(i)))) commit_q[i] <= commit_d[i];
+        if (flush_i || restore_i || (we_i[0] && (rd_i[0] == areg_t'(i)))
+                                 || (we_i[1] && (rd_i[1] == areg_t'(i))))
+          spec_q[i] <= flush_i   ? commit_d[i]
+                     : restore_i ? ckpt_rd[i]
+                                 : map_s2[i];
+      end
     end
   end
 

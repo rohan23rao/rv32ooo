@@ -145,6 +145,20 @@ module csr
     else        n_ret_q <= apply_ret ? 2'd0 : {1'b0, commit_i[0].valid} + {1'b0, commit_i[1].valid};
   end
 
+  // counter written in this cycle, in the order of the reads above
+  logic [6:0]  wr_cnt;
+  logic [32:0] ret_sum;
+  always_comb begin
+    wr_cnt[0] = apply && (pend_addr_q == CSR_MCYCLE);
+    wr_cnt[1] = apply && (pend_addr_q == CSR_MCYCLEH);
+    wr_cnt[2] = apply && (pend_addr_q == CSR_MINSTRET);
+    wr_cnt[3] = apply && (pend_addr_q == CSR_MINSTRETH);
+    wr_cnt[4] = apply && (pend_addr_q == CSR_MHPM3);
+    wr_cnt[5] = apply && (pend_addr_q == CSR_MHPM4);
+    wr_cnt[6] = apply && (pend_addr_q == CSR_MHPM5);
+  end
+  assign ret_sum = {1'b0, minstret_q[31:0]} + 33'(n_ret_q);
+
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       mcycle_q   <= '0;
@@ -156,24 +170,19 @@ module csr
     end else begin
       // The upper half gets the carry a cycle late. minstret is still when it
       // is read. mcycle has to be read upper, lower, upper on RV32 anyway.
-      {cyc_c_q, mcycle_q[31:0]}   <= {1'b0, mcycle_q[31:0]} + 33'd1;
-      {ret_c_q, minstret_q[31:0]} <= {1'b0, minstret_q[31:0]} + 33'(n_ret_q);
-      mcycle_q[63:32]   <= mcycle_q[63:32] + 32'(cyc_c_q);
-      minstret_q[63:32] <= minstret_q[63:32] + 32'(ret_c_q);
+      // Whatever does not count in this cycle is not clocked.
+      {cyc_c_q, mcycle_q[31:0]} <= wr_cnt[0] ? {1'b0, pend_data_q}
+                                             : {1'b0, mcycle_q[31:0]} + 33'd1;
+      if (cyc_c_q || wr_cnt[1])
+        mcycle_q[63:32] <= wr_cnt[1] ? pend_data_q : mcycle_q[63:32] + 32'd1;
+      ret_c_q <= !wr_cnt[2] && ret_sum[32];
+      if ((n_ret_q != 2'd0) || wr_cnt[2])
+        minstret_q[31:0] <= wr_cnt[2] ? pend_data_q : ret_sum[31:0];
+      if (ret_c_q || wr_cnt[3])
+        minstret_q[63:32] <= wr_cnt[3] ? pend_data_q : minstret_q[63:32] + 32'd1;
       ev_q <= {ev_imiss_i, ev_dmiss_i, ev_mispredict_i};
-      for (int i = 0; i < 3; i++) if (ev_q[i]) hpm_q[i] <= hpm_q[i] + 32'd1;
-      if (apply) begin
-        unique case (pend_addr_q)
-          CSR_MCYCLE:    {cyc_c_q, mcycle_q[31:0]} <= {1'b0, pend_data_q};
-          CSR_MCYCLEH:   mcycle_q[63:32]   <= pend_data_q;
-          CSR_MINSTRET:  minstret_q[31:0]  <= pend_data_q;
-          CSR_MINSTRETH: minstret_q[63:32] <= pend_data_q;
-          CSR_MHPM3:     hpm_q[0] <= pend_data_q;
-          CSR_MHPM4:     hpm_q[1] <= pend_data_q;
-          CSR_MHPM5:     hpm_q[2] <= pend_data_q;
-          default:       ;
-        endcase
-      end
+      for (int i = 0; i < 3; i++)
+        if (ev_q[i] || wr_cnt[4+i]) hpm_q[i] <= wr_cnt[4+i] ? pend_data_q : hpm_q[i] + 32'd1;
     end
   end
 

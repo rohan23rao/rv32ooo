@@ -260,16 +260,18 @@ module lsu
     else        m1_valid_q <= ld_go && !br_kill(br_i, l_mask_q[sel]) && !flush_i;
   end
   always_ff @(posedge clk) begin // no-reset: qualified by m1_valid_q
-    m1_lq_q    <= sel;
-    m1_fwd_q   <= fwd_full;
-    m1_part_q  <= ovl_v && !fwd_full;
-    m1_bidx_q  <= ovl_idx;
-    m1_off_q   <= p_addr[1:0];
-    m1_f3_q    <= p_f3;
-    m1_wr_q    <= l_wr_q[sel];
-    m1_pd_q    <= l_pd_q[sel];
-    m1_rob_q   <= l_rob_q[sel];
-    m1_mask_q  <= br_clear(br_i, l_mask_q[sel]);
+    if (ld_go) begin
+      m1_lq_q    <= sel;
+      m1_fwd_q   <= fwd_full;
+      m1_part_q  <= ovl_v && !fwd_full;
+      m1_bidx_q  <= ovl_idx;
+      m1_off_q   <= p_addr[1:0];
+      m1_f3_q    <= p_f3;
+      m1_wr_q    <= l_wr_q[sel];
+      m1_pd_q    <= l_pd_q[sel];
+      m1_rob_q   <= l_rob_q[sel];
+      m1_mask_q  <= br_clear(br_i, l_mask_q[sel]);
+    end
   end
 
   logic m1_live, m1_ok;
@@ -309,10 +311,12 @@ module lsu
     else        m2_valid_q <= m1_ok;
   end
   always_ff @(posedge clk) begin // no-reset: qualified by m2_valid_q
-    m2_wr_q   <= m1_wr_q;
-    m2_pd_q   <= m1_pd_q;
-    m2_rob_q  <= m1_rob_q;
-    m2_data_q <= m1_data;
+    if (m1_valid_q) begin
+      m2_wr_q   <= m1_wr_q;
+      m2_pd_q   <= m1_pd_q;
+      m2_rob_q  <= m1_rob_q;
+      m2_data_q <= m1_data;
+    end
   end
   assign wb_o = '{valid: m2_valid_q, wr: m2_wr_q, pd: m2_pd_q, rob: m2_rob_q, data: m2_data_q};
 
@@ -407,7 +411,7 @@ module lsu
 
   always_ff @(posedge clk) begin // no-reset: qualified by l_valid_q
     for (int unsigned i = 0; i < NL; i++) begin
-      l_mask_q[i]  <= br_clear(br_i, l_mask_q[i]);
+      if (br_i.valid) l_mask_q[i] <= br_clear(br_i, l_mask_q[i]);
       l_older_q[i] <= l_older_q[i] & ~s_freed;
       l_wait_q[i]  <= l_wait_q[i] & ~s_got_addr;
       if (a_ld && (agu_uop_i.lq == lq_idx_t'(i))) l_addr_q[i] <= agu_addr_i;
@@ -461,7 +465,7 @@ module lsu
 
   always_ff @(posedge clk) begin // no-reset: qualified by s_valid_q
     for (int unsigned k = 0; k < NS; k++) begin
-      s_mask_q[k] <= br_clear(br_i, s_mask_q[k]);
+      if (br_i.valid) s_mask_q[k] <= br_clear(br_i, s_mask_q[k]);
       if (a_st && (agu_uop_i.sq == sq_idx_t'(k))) begin
         s_addr_q[k] <= agu_addr_i[31:2];
         s_be_q[k]   <= a_be;
