@@ -61,8 +61,12 @@ def run_in_copy(name, test, mut=None):
         if rc:
             if i < len(cmds) - 1:
                 return "BROKEN", "does not build: " + out[-300:]
-            why = [ln.strip() for ln in out.splitlines()
-                   if "MISMATCH" in ln or "AssertionError" in ln or "Error: " in ln]
+            # the unit tests build and run in one command
+            if "Exiting due to" in out:
+                return "BROKEN", "does not build: " + out[-300:]
+            lines = [ln.strip() for ln in out.splitlines()]
+            why = [ln for ln in lines if "Assertion failed" in ln] or [
+                ln for ln in lines if "MISMATCH" in ln or "AssertionError" in ln or "Error: " in ln]
             shutil.rmtree(d, ignore_errors=True)
             return "KILLED", (why[0] if why else out.strip().splitlines()[-1])[:110]
     shutil.rmtree(d, ignore_errors=True)
