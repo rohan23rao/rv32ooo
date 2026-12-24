@@ -26,4 +26,5 @@ export SKIP_GATE_CLONING = 1
 # blocks:  regions.tcl holds chosen blocks in regions, see docs/layout.md
 ifneq ($(PNR_REGIONS),)
 export POST_FLOORPLAN_TCL = $(PNR_DIR)/regions.tcl
+export PRE_DETAIL_PLACE_TCL = $(PNR_DIR)/legalize_again.tcl
 endif
