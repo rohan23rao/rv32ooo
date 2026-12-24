@@ -39,6 +39,7 @@ module execute
   output iq_uop_t           agu_uop_o,
   output br_mask_t          agu_mask_o,
   output logic [31:0]       agu_addr_o,
+  output logic [31:0]       agu_base_o,     // addr = base + uop.imm
   output logic [31:0]       agu_data_o,
 
   output br_res_t           br_o,
@@ -323,6 +324,7 @@ module execute
   assign agu_uop_o   = x_uop_q[2];
   assign agu_mask_o  = br_clear(br_o, x_mask_q[2]);
   assign agu_addr_o  = x_a_q[2] + x_uop_q[2].imm;
+  assign agu_base_o  = x_a_q[2];
   assign agu_data_o  = x_b_q[2];
 
 `ifndef SYNTHESIS

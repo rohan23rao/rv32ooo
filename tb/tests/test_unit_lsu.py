@@ -9,7 +9,8 @@ from tbutil import (BR_RES, CKPTS, COMMIT, EXC, FU, IQ_UOP, WB, cat, pack, settl
                     tick, u, unpack, width)
 
 IDLE = dict(disp_ld_i=0, disp_st_i=0, disp_uop_i=0, disp_mask_i=0, ckpt_we_i=0, ckpt_id_i=0,
-            ckpt_slot_i=0, agu_valid_i=0, agu_uop_i=0, agu_mask_i=0, agu_addr_i=0, agu_data_i=0,
+            ckpt_slot_i=0, agu_valid_i=0, agu_uop_i=0, agu_mask_i=0, agu_addr_i=0, agu_base_i=0,
+            agu_data_i=0,
             commit_i=0, br_i=0, flush_i=0, dc_ld_ready_i=0, dc_st_ready_i=0, dc_resp_hit_i=0,
             dc_resp_data_i=0, dc_store_done_i=0)
 LB, LH, LW, LBU, LHU = 0, 1, 2, 4, 5
@@ -60,9 +61,10 @@ class Bench:
             v |= (0xFFFFFFFF << bits) & 0xFFFFFFFF
         return v
 
-    def uop(s, op):
+    def uop(s, op, imm=0):
         return pack(IQ_UOP, fu=FU["ST" if op.store else "LD"], funct3=op.f3, wr=int(not op.store),
-                    pd=op.tag + 1 if not op.store else 0, rob=op.tag, lq=op.lq, sq=op.sq)
+                    pd=op.tag + 1 if not op.store else 0, rob=op.tag, lq=op.lq, sq=op.sq,
+                    imm=imm)
 
     async def cycle(s, disp=(), agu=None, commit=0, br=None, save=None, flush=False):
         d = s.dut
@@ -88,7 +90,9 @@ class Bench:
             s.saved[save] = (len(s.ops), s.lq, s.sq)
         if agu:
             agu.agu = True
-            d.agu_valid_i.value, d.agu_uop_i.value = 1, s.uop(agu)
+            base = random.Random(agu.tag * 7919 + agu.addr).getrandbits(32)
+            d.agu_valid_i.value, d.agu_base_i.value = 1, base
+            d.agu_uop_i.value = s.uop(agu, (agu.addr - base) & 0xffffffff)
             d.agu_addr_i.value, d.agu_data_i.value = agu.addr, agu.data
         if commit:
             d.commit_i.value = cat([pack(COMMIT, valid=1, is_ld=int(not o.store), is_st=int(o.store))

@@ -120,6 +120,7 @@ module frontend
   uop_t [1:0] dec;
   logic [1:0] is_jal, is_cond, is_call, is_ret, ras_op;
   pc_t  [1:0] direct_tgt;
+  logic [1:0] direct_ok;
 
   for (genvar s = 0; s < 2; s++) begin : gen_dec
     decode u_dec (
@@ -127,7 +128,8 @@ module frontend
       .uop_o        (dec[s]),
       .is_jal_o     (is_jal[s]),
       .is_cond_o    (is_cond[s]),
-      .direct_tgt_o (direct_tgt[s])
+      .direct_tgt_o (direct_tgt[s]),
+      .direct_ok_o  (direct_ok[s])
     );
     assign is_call[s] = fb_data[s].is_call;
     assign is_ret[s]  = fb_data[s].is_ret;
@@ -167,11 +169,12 @@ module frontend
       fix_pc[s]      = link_pc[s];
       taken_fixed[s] = fb_data[s].pred_taken;
       if (is_jal[s] || (is_cond[s] && fb_data[s].pred_taken)) begin
-        fix[s]         = !fb_data[s].pred_taken || (fb_data[s].pred_tgt != direct_tgt[s]);
+        fix[s]         = !fb_data[s].pred_taken || !direct_ok[s];
         fix_pc[s]      = direct_tgt[s];
         taken_fixed[s] = 1'b1;
       end else if (is_ret[s]) begin
-        fix[s]         = !fb_data[s].pred_taken || (fb_data[s].pred_tgt != ret_pc);
+        fix[s]         = !fb_data[s].pred_taken || 
+                         !sum_eq({ras_top, 2'b00}, 32'd4, {fb_data[s].pred_tgt, 2'b00});
         fix_pc[s]      = ret_pc;
         taken_fixed[s] = 1'b1;
       end else if (!dec[s].is_br && fb_data[s].pred_taken) begin

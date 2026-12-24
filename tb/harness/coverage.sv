@@ -33,15 +33,15 @@ module coverage
     for (int i = 0; i < LQ_ENTRIES; i++) begin
       waiting[i] = (`LSU.l_wait_q[i] != '0);
       if (`LSU.l_valid_q[i] && !`LSU.l_done_q[i] && !`LSU.l_busy_q[i] &&
-          (lq_idx_t'(lq_idx_t'(i) - `LSU.l_head_q) < lq_idx_t'(`LSU.pick - `LSU.l_head_q)))
+          (lq_idx_t'(lq_idx_t'(i) - `LSU.l_head_q) < lq_idx_t'(`LSU.sel - `LSU.l_head_q)))
         passes_load = 1'b1;
     end
     for (int k = 0; k < SQ_ENTRIES; k++)
-      if (`LSU.s_valid_q[k] && `LSU.s_addr_v_q[k] && !`LSU.l_older_q[`LSU.pick][k]
+      if (`LSU.s_valid_q[k] && `LSU.s_addr_v_q[k] && !`LSU.l_older_q[`LSU.sel][k]
           && (`LSU.s_addr_q[k] == `LSU.p_addr[31:2])) younger_same = 1'b1;
   end
 
-  localparam int unsigned BINS = 104;
+  localparam int unsigned BINS = 107;
   logic [BINS-1:0] hit;
   longint          count_q [BINS];
 
@@ -226,7 +226,7 @@ module coverage
   // lsu.load_after_store_same_pair
   assign hit[89] = `CORE.disp_st[0] && `CORE.disp_ld[1];
   // lsu.store_beats_load_when_full
-  assign hit[90] = `LSU.pick_v && `LSU.st_go;
+  assign hit[90] = `LSU.sel_v && `LSU.st_go;
   // lsu.load_passes_older_load
   assign hit[91] = `LSU.ld_go && passes_load;
   // dcache.load_miss
@@ -253,6 +253,12 @@ module coverage
   assign hit[102] = misp && !`CORE.br.is_jalr && `CORE.br.taken;
   // predict.two_return_stack_ops
   assign hit[103] = (&`FE.ras_op) && (&`FE.fb_valid) && `FE.load;
+  // lsu.direct_from_address_unit
+  assign hit[104] = `LSU.ld_go && `LSU.go_direct;
+  // lsu.direct_forwards
+  assign hit[105] = `LSU.ld_go && `LSU.go_direct && `LSU.fwd_full;
+  // lsu.direct_loses_to_queue
+  assign hit[106] = `LSU.pick_v && `LSU.a_ld && !`LSU.a_mis && (`LSU.l_wait_q[`LSU.agu_uop_i.lq] == '0);
 
   always_ff @(posedge clk) begin
     for (int i = 0; i < BINS; i++)
@@ -366,6 +372,9 @@ module coverage
       dut_cover("predict.taken_was_not", count_q[101]);
       dut_cover("predict.not_taken_was", count_q[102]);
       dut_cover("predict.two_return_stack_ops", count_q[103]);
+      dut_cover("lsu.direct_from_address_unit", count_q[104]);
+      dut_cover("lsu.direct_forwards", count_q[105]);
+      dut_cover("lsu.direct_loses_to_queue", count_q[106]);
     end
   end
 

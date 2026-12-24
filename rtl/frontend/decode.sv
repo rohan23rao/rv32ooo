@@ -15,7 +15,8 @@ module decode
   output uop_t       uop_o,
   output logic       is_jal_o,
   output logic       is_cond_o,
-  output pc_t        direct_tgt_o   // pc + imm for jal and branches
+  output pc_t        direct_tgt_o,   // pc + imm for jal and branches
+  output logic       direct_ok_o    // the predicted target is that one
 );
 
   logic [31:0] insn, pc;
@@ -40,6 +41,7 @@ module decode
 
   assign direct       = pc + (is_jal_o ? imm_j : imm_b);
   assign direct_tgt_o = direct[31:2];
+  assign direct_ok_o  = sum_eq(pc, is_jal_o ? imm_j : imm_b, {ent_i.pred_tgt, direct[1:0]});
 
   assign is_jal_o  = (opcode == 7'b1101111);
   assign is_cond_o = uop_o.is_br && !uop_o.is_jalr;

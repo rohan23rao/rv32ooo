@@ -8,7 +8,8 @@
 // A load:
 //   X    the address unit writes the address into the load queue
 //   M0   the oldest load that may go is picked, sent to the cache, and
-//        compared with the store queue
+//        compared with the store queue. If none in the queue may go, the
+//        load in X takes this step in the same cycle.
 //   M1   the cache answers: a hit or a forward broadcasts the tag, a miss
 //        puts the load back to wait for the refill
 //   M2   the value is written to the register file
@@ -49,6 +50,7 @@ module lsu
   input  iq_uop_t           agu_uop_i,
   input  br_mask_t          agu_mask_i,
   input  logic [31:0]       agu_addr_i,
+  input  logic [31:0]       agu_base_i,     // addr = base + uop.imm
   input  logic [31:0]       agu_data_i,
 
   output logic              st_done_o,
@@ -172,9 +174,11 @@ module lsu
   end
 
   // ---- M0: pick a load ----
+  // A load whose address is on its way into the queue goes straight on when
+  // none in the queue can: M0 is then the same cycle as X.
   logic [NL-1:0]    l_cand, l_cand_hi;
-  logic             pick_v;
-  lq_idx_t          pick;
+  logic             pick_v, go_direct, sel_v;
+  lq_idx_t          pick, sel;
 
   always_comb begin
     for (int i = 0; i < NL; i++) begin
@@ -190,11 +194,15 @@ module lsu
       for (int i = NL - 1; i >= 0; i--) if (l_cand_hi[i]) pick = lq_idx_t'(i);
   end
 
+  assign go_direct = !pick_v && a_ld && !a_mis && (l_wait_q[agu_uop_i.lq] == '0);
+  assign sel_v     = pick_v || go_direct;
+  assign sel       = pick_v ? pick : agu_uop_i.lq;
+
   logic [31:0] p_addr;
   logic [2:0]  p_f3;
   logic [3:0]  p_be;
-  assign p_addr = l_addr_q[pick];
-  assign p_f3   = l_f3_q[pick];
+  assign p_addr = pick_v ? l_addr_q[pick] : agu_addr_i;
+  assign p_f3   = l_f3_q[sel];
   always_comb begin
     unique case (p_f3[1:0])
       2'b00:   p_be = 4'b0001 << p_addr[1:0];
@@ -204,14 +212,16 @@ module lsu
   end
 
   // ---- M0: youngest older store to the same bytes ----
-  sq_mask_t     ovl, ovl_lo;
+  sq_mask_t     ovl, ovl_lo, same_word;
   logic         ovl_v;
   sq_idx_t      ovl_idx;
   always_comb begin
     for (int k = 0; k < NS; k++) begin
-      ovl[k] = l_older_q[pick][k] && s_valid_q[k]
-            && (s_addr_q[k] == p_addr[31:2]) && ((s_be_q[k] & p_be) != 4'd0);
-      ovl_lo[k] = ovl[k] && (sq_idx_t'(k) < l_stail_q[pick]);
+      // the load in X is compared before its address is added up
+      same_word[k] = pick_v ? (s_addr_q[k] == l_addr_q[pick][31:2])
+                            : sum_eq(agu_base_i, agu_uop_i.imm, {s_addr_q[k], agu_addr_i[1:0]});
+      ovl[k] = l_older_q[sel][k] && s_valid_q[k] && same_word[k] && ((s_be_q[k] & p_be) != 4'd0);
+      ovl_lo[k] = ovl[k] && (sq_idx_t'(k) < l_stail_q[sel]);
     end
     // youngest first: down from the tail the load saw, then the wrapped part
     ovl_v   = |ovl;
@@ -226,7 +236,7 @@ module lsu
   // ---- cache port: loads first, unless the store queue is full ----
   logic st_req, ld_go, st_go;
   assign st_req = s_valid_q[s_head_q] && s_cmt_q[s_head_q] && !s_sent_q;
-  assign ld_go  = pick_v && dc_ld_ready_i && !(st_req && (sq_free_o == '0));
+  assign ld_go  = sel_v && dc_ld_ready_i && !(st_req && (sq_free_o == '0));
   assign st_go  = st_req && dc_st_ready_i && !ld_go;
 
   assign dc_req_valid_o = ld_go || st_go;
@@ -247,19 +257,19 @@ module lsu
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) m1_valid_q <= 1'b0;
-    else        m1_valid_q <= ld_go && !br_kill(br_i, l_mask_q[pick]) && !flush_i;
+    else        m1_valid_q <= ld_go && !br_kill(br_i, l_mask_q[sel]) && !flush_i;
   end
   always_ff @(posedge clk) begin // no-reset: qualified by m1_valid_q
-    m1_lq_q    <= pick;
+    m1_lq_q    <= sel;
     m1_fwd_q   <= fwd_full;
     m1_part_q  <= ovl_v && !fwd_full;
     m1_bidx_q  <= ovl_idx;
     m1_off_q   <= p_addr[1:0];
     m1_f3_q    <= p_f3;
-    m1_wr_q    <= l_wr_q[pick];
-    m1_pd_q    <= l_pd_q[pick];
-    m1_rob_q   <= l_rob_q[pick];
-    m1_mask_q  <= br_clear(br_i, l_mask_q[pick]);
+    m1_wr_q    <= l_wr_q[sel];
+    m1_pd_q    <= l_pd_q[sel];
+    m1_rob_q   <= l_rob_q[sel];
+    m1_mask_q  <= br_clear(br_i, l_mask_q[sel]);
   end
 
   logic m1_live, m1_ok;
@@ -367,7 +377,7 @@ module lsu
       l_blk_q    <= '0;
     end else begin
       if (a_ld && !a_mis) l_addr_v_q[agu_uop_i.lq] <= 1'b1;
-      if (ld_go) l_busy_q[pick] <= 1'b1;
+      if (ld_go) l_busy_q[sel] <= 1'b1;
       if (m1_valid_q) begin
         l_busy_q[m1_lq_q] <= 1'b0;
         if (m1_ok) l_done_q[m1_lq_q] <= 1'b1;
@@ -470,7 +480,7 @@ module lsu
     dc_req_valid_o && dc_req_we_o |-> s_valid_q[s_head_q] && s_cmt_q[s_head_q])
     else $error("lsu: a store went to the cache before it committed");
   a_load_waits : assert property (@(posedge clk) disable iff (!rst_n)
-    ld_go |-> ((l_older_q[pick] & s_valid_q & ~s_addr_v_q) == '0))
+    ld_go |-> ((l_older_q[sel] & s_valid_q & ~s_addr_v_q) == '0))
     else $error("lsu: a load passed a store with an unknown address");
   a_store_has_addr : assert property (@(posedge clk) disable iff (!rst_n)
     st_go |-> s_addr_v_q[s_head_q])

@@ -1,0 +1,16 @@
+# Combinational, so one step covers everything.
+[options]
+mode bmc
+depth 1
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang -DSYNTHESIS --top sum_eq_fv ooo_pkg.sv sum_eq_fv.sv
+prep -top sum_eq_fv
+
+[files]
+../rtl/pkg/ooo_pkg.sv
+sum_eq_fv.sv

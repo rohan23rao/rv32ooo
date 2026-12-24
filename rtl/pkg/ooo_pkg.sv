@@ -218,6 +218,15 @@ package ooo_pkg;
     return {(jal || jalr) && link_rd, jalr && link_rs1 && !link_rd};
   endfunction
 
+  // a + b == k without adding. If all lower bits agree, the carry into bit i
+  // can be read off the operands and k at bit i-1, so every bit is checked on
+  // its own and nothing ripples.
+  function automatic logic sum_eq(logic [31:0] a, logic [31:0] b, logic [31:0] k);
+    logic [31:0] carry;
+    carry = {(a[30:0] & b[30:0]) | ((a[30:0] | b[30:0]) & ~k[30:0]), 1'b0};
+    return (a ^ b ^ k ^ carry) == '0;
+  endfunction
+
   // Killed by the branch resolving now: its bit is in my mask.
   function automatic logic br_kill(br_res_t r, br_mask_t m);
     return r.valid && r.mispredict && m[r.ckpt];

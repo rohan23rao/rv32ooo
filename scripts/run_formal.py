@@ -15,7 +15,7 @@ from mutations import MUTATIONS
 from simlib import BUILD, ROOT, pmap
 
 OUT = os.path.join(BUILD, "formal")
-TASKS = [("free_list", None), ("rename", "cover"), ("rename", "prove")]
+TASKS = [("sum_eq", None), ("free_list", None), ("rename", "cover"), ("rename", "prove")]
 
 
 def sby(tree, name, task, out):

@@ -78,7 +78,7 @@ module ooo_core
   logic              agu_valid;
   iq_uop_t           agu_uop;
   br_mask_t          agu_mask;
-  logic [31:0]       agu_addr, agu_data;
+  logic [31:0]       agu_addr, agu_base, agu_data;
   logic              st_done;
   rob_idx_t          st_rob;
   exc_t              exc_br, exc_mem;
@@ -181,6 +181,7 @@ module ooo_core
     .agu_uop_o      (agu_uop),
     .agu_mask_o     (agu_mask),
     .agu_addr_o     (agu_addr),
+    .agu_base_o     (agu_base),
     .agu_data_o     (agu_data),
     .br_o           (br),
     .wb1_br_o       (wb1_br),
@@ -211,6 +212,7 @@ module ooo_core
     .agu_uop_i    (agu_uop),
     .agu_mask_i   (agu_mask),
     .agu_addr_i   (agu_addr),
+    .agu_base_i   (agu_base),
     .agu_data_i   (agu_data),
     .st_done_o    (st_done),
     .st_rob_o     (st_rob),
