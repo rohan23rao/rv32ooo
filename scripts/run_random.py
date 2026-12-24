@@ -9,6 +9,7 @@ it.
 """
 import argparse
 import collections
+import hashlib
 import os
 import random
 import re
@@ -61,7 +62,9 @@ def main():
     ap.add_argument("--no-cov", action="store_true")
     ap.add_argument("--show-cov", action="store_true")
     a = ap.parse_args()
-    work = os.path.join(BUILD, "random")
+    # programs are kept between runs, until the generator changes
+    gen = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "randprog.py"), "rb").read()
+    work = os.path.join(BUILD, "random", hashlib.sha1(gen).hexdigest()[:8])
     os.makedirs(work, exist_ok=True)
     rc = 0
     for cfg in a.cfg.split(","):
