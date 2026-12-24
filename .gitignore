@@ -1,0 +1,40 @@
+# Simulation build output
+sim_build/
+obj_dir/
+build/
+work/
+*.vvp
+*.vcd
+*.fst
+*.fst.hier
+*.ghw
+*.saif
+
+# cocotb / pytest
+results.xml
+*.result.xml
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Compiled programs
+*.elf
+*.o
+*.a
+
+# Logs and editor scratch
+*.log
+.vscode/
+.idea/
+
+# Synthesis and formal outputs
+syn/out/
+syn/.work/
+formal/*/
+
+# Layout databases
+pnr/work/
+*.odb
+*.gds
+*.def
+*.spef
