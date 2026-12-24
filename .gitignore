@@ -33,7 +33,7 @@ syn/.work/
 formal/*/
 
 # Layout databases
-pnr/work/
+pnr/out/
 *.odb
 *.gds
 *.def
