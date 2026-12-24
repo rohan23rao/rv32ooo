@@ -62,7 +62,7 @@ DEF_tiny    := +define+OOO_ROB=8 +define+OOO_NPHYS=34 +define+OOO_CKPT=1 \
 CFG         ?= default
 
 .PHONY: all lint lint-rtl lint-style lint-configs lint-synth build $(CONFIGS:%=build-%) \
-	build-trace riscv-tests traps unit random test quick bench mutate formal waves \
+	build-trace riscv-tests traps directed unit random test quick bench mutate formal waves \
 	print-rtl-srcs clean help
 
 all: lint test
@@ -110,6 +110,40 @@ build-trace:
 	  -CFLAGS "$(VCFLAGS)" -LDFLAGS "$(VLDFLAGS)" \
 	  $(RTL_SRCS) $(TB_SRCS) $(TB_DIR)/harness/ooo_tb.cpp > $(BUILD)/trace.log 2>&1 \
 	  || { tail -40 $(BUILD)/trace.log; exit 1; }
+
+RUN := cd $(ROOT) && JOBS=$(JOBS) $(PYTHON)
+
+# ---- tests ----
+# quick   before every RTL commit, about two minutes
+# test    everything, before results are written
+riscv-tests: build
+	@$(RUN) scripts/run_tests.py --suite isa
+traps: build
+	@$(RUN) scripts/run_tests.py --suite traps
+directed: build
+	@$(RUN) scripts/run_tests.py
+unit:
+	@$(RUN) scripts/run_unit.py
+RANDOM_COUNT ?= 1000
+RANDOM_SEED  ?= 1
+random: build
+	@$(RUN) scripts/run_random.py --cfg default,inorder,tiny --count $(RANDOM_COUNT) --seed $(RANDOM_SEED)
+quick: lint build unit directed
+	@$(RUN) scripts/run_random.py --cfg default,inorder,tiny --count 100 --no-cov
+test: lint build unit directed random
+bench: build
+	@$(RUN) scripts/bench.py $(if $(V),--out results/$(V)/bench.json)
+mutate:
+	@$(RUN) scripts/mutate.py
+formal:
+	@$(RUN) scripts/run_formal.py
+# one program with waveforms: make waves ELF=build/programs/traps-basic.elf
+waves: build-trace
+	@$(BUILD)/trace_$(CFG)/Vooo_tb --elf $(abspath $(ELF)) --trace $(BUILD)/waves.fst --log
+help:
+	@echo "lint  build  unit  directed (riscv-tests, traps)  random  quick  test"
+	@echo "mutate  formal  bench [V=v1]  waves ELF=...  clean"
+	@echo "configurations: default, inorder, tiny"
 
 print-rtl-srcs:
 	@for f in $(RTL_SRCS); do echo $$f; done
