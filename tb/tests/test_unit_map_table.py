@@ -54,6 +54,7 @@ async def random_pairs(dut):
 
         dut.rs1_i.value, dut.rs2_i.value, dut.rd_i.value = cat(rs1, 5), cat(rs2, 5), cat(rd, 5)
         dut.we_i.value, dut.pd_i.value = cat(we, 1), cat(pds, PREG_W)
+        dut.first_i.value = we[0]
         dut.commit_we_i.value = (1 << commits) - 1
         dut.commit_rd_i.value = cat([c[0] for c in com], 5)
         dut.commit_pd_i.value = cat([c[1] for c in com], PREG_W)

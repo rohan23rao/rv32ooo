@@ -27,6 +27,7 @@ module free_list
 
   // allocate: slot 0 takes the head, slot 1 the next one if slot 0 took one
   input  logic [1:0]         alloc_i,
+  input  logic               first_i,        // slot 0 wants one, taken or not
   output preg_t [1:0]        preg_o,
   output logic [PTR_W-1:0]   free_cnt_o,
 
@@ -55,7 +56,11 @@ module free_list
   assign commit_d  = commit_s1 + PTR_W'(free_i[1]);
 
   assign preg_o[0]  = mem_q[head_q[IDX_W-1:0]];
-  assign preg_o[1]  = mem_q[head_s1[IDX_W-1:0]];
+  // Slot 1 never goes without slot 0, so what it gets can be read out before
+  // it is known whether they go. alloc_i comes late.
+  logic [PTR_W-1:0] head_1st;
+  assign head_1st   = head_q + PTR_W'(first_i);
+  assign preg_o[1]  = mem_q[head_1st[IDX_W-1:0]];
   assign free_cnt_o = PTR_W'(DEPTH) - (head_q - commit_q);
 
   always_ff @(posedge clk or negedge rst_n) begin

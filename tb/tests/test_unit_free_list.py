@@ -8,7 +8,7 @@ from models.rename_model import RenameModel
 from runner import run
 from tbutil import PREG_W, cat, settle, split, start, tick, u
 
-IDLE = dict(alloc_i=0, free_i=0, free_preg_i=0, ckpt_we_i=0, ckpt_id_i=0, ckpt_slot_i=0,
+IDLE = dict(alloc_i=0, first_i=0, free_i=0, free_preg_i=0, ckpt_we_i=0, ckpt_id_i=0, ckpt_slot_i=0,
             restore_i=0, restore_id_i=0, flush_i=0)
 
 
@@ -29,6 +29,7 @@ async def drive(dut, m, rng, p_alloc, p_commit, live):
         while sum(alloc) > n_free:
             alloc[alloc.index(1)] = 0
     dut.alloc_i.value = cat(alloc, 1)
+    dut.first_i.value = alloc[0]
     olds = [m.inflight[i][2] for i in range(commits)]
     dut.free_i.value = (1 << commits) - 1
     dut.free_preg_i.value = cat(olds, PREG_W)

@@ -123,13 +123,15 @@ module rename
   end
 
   // ---- rename ----
-  logic ckpt_we, ckpt_slot;
+  logic ckpt_we, ckpt_slot, first;
+  assign first     = v0 && wr[0];
   assign ckpt_we   = |(fire & is_br);
   assign ckpt_slot = !(fire[0] && is_br[0]);
 
   free_list u_free_list (
     .clk, .rst_n,
     .alloc_i      (fire & wr),
+    .first_i      (first),
     .preg_o       (pd_new),
     .free_cnt_o   (fl_cnt),
     .free_i       ({commit_i[1].valid && commit_i[1].wr, commit_i[0].valid && commit_i[0].wr}),
@@ -151,6 +153,7 @@ module rename
     .ps2_o        (ps2),
     .pd_old_o     (pd_old),
     .we_i         (fire & wr),
+    .first_i      (first),
     .pd_i         (pd_new),
     .commit_we_i  ({commit_i[1].valid && commit_i[1].wr, commit_i[0].valid && commit_i[0].wr}),
     .commit_rd_i  ({commit_i[1].rd, commit_i[0].rd}),
@@ -166,6 +169,7 @@ module rename
   busy_table u_busy (
     .clk, .rst_n,
     .set_i      (fire & wr),
+    .first_i    (first),
     .set_preg_i (pd_new),
     .wake_i,
     .ps1_i      (ps1),

@@ -41,7 +41,7 @@ module free_list_fv
 
   free_list dut (
     .clk, .rst_n,
-    .alloc_i (alloc), .preg_o (pd), .free_cnt_o (cnt),
+    .alloc_i (alloc), .first_i (alloc[0]), .preg_o (pd), .free_cnt_o (cnt),
     .free_i (free), .free_preg_i (back),
     .ckpt_we_i (1'b0), .ckpt_id_i ('0), .ckpt_slot_i (1'b0),
     .restore_i (1'b0), .restore_id_i ('0), .flush_i (flush)

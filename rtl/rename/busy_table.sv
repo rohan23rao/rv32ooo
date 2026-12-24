@@ -8,6 +8,7 @@ module busy_table
   input  logic              clk,
   input  logic              rst_n,
   input  logic [1:0]        set_i,
+  input  logic              first_i,        // slot 0 writes set_preg_i[0]
   input  preg_t [1:0]       set_preg_i,
   input  wake_t [2:0]       wake_i,
   input  preg_t [1:0]       ps1_i,
@@ -32,8 +33,8 @@ module busy_table
       rdy1_o[s] = !busy_now[ps1_i[s]];
       rdy2_o[s] = !busy_now[ps2_i[s]];
     end
-    if (set_i[0] && (ps1_i[1] == set_preg_i[0])) rdy1_o[1] = 1'b0;
-    if (set_i[0] && (ps2_i[1] == set_preg_i[0])) rdy2_o[1] = 1'b0;
+    if (first_i && (ps1_i[1] == set_preg_i[0])) rdy1_o[1] = 1'b0;
+    if (first_i && (ps2_i[1] == set_preg_i[0])) rdy2_o[1] = 1'b0;
   end
 
   always_ff @(posedge clk or negedge rst_n) begin

@@ -24,6 +24,7 @@ module map_table
   output preg_t [1:0]  pd_old_o,
 
   input  logic [1:0]   we_i,          // slot is renamed and writes rd
+  input  logic         first_i,       // slot 0 writes rd, renamed yet or not
   input  preg_t [1:0]  pd_i,
 
   input  logic [1:0]   commit_we_i,
@@ -59,9 +60,9 @@ module map_table
     ps2_o[1]    = lookup(spec_q, rs2_i[1]);
     pd_old_o[1] = lookup(spec_q, rd_i[1]);
     // same-group dependences
-    if (we_i[0] && (rs1_i[1] == rd_i[0])) ps1_o[1]    = pd_i[0];
-    if (we_i[0] && (rs2_i[1] == rd_i[0])) ps2_o[1]    = pd_i[0];
-    if (we_i[0] && (rd_i[1]  == rd_i[0])) pd_old_o[1] = pd_i[0];
+    if (first_i && (rs1_i[1] == rd_i[0])) ps1_o[1]    = pd_i[0];
+    if (first_i && (rs2_i[1] == rd_i[0])) ps2_o[1]    = pd_i[0];
+    if (first_i && (rd_i[1]  == rd_i[0])) pd_old_o[1] = pd_i[0];
   end
 
   always_comb begin
