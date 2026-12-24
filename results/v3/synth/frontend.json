@@ -1,0 +1,40 @@
+{
+  "top": "frontend",
+  "pdk": "asap7",
+  "corner": "tt",
+  "target_ps": 250.0,
+  "sram": "blackbox",
+  "flattened": true,
+  "abc_effort": "high",
+  "cells": 24717,
+  "flops": 5129,
+  "area_um2": 3338.3826,
+  "fanout_buffers": 27,
+  "sram_clk_to_q_ps": 200,
+  "sram_setup_ps": 50,
+  "min_period_ns": 1.2627,
+  "critical_path": {
+    "start": "br_i[100]",
+    "end": "u_fetch.u_fb.mem_q[5]_$_DFFE_PP__Q_104",
+    "levels": 14,
+    "blocks": {}
+  },
+  "fmax_mhz": 792.0,
+  "worst_stage_ns": 0.1187,
+  "worst_stage_fanout": 16,
+  "yosys_seconds": 21.7,
+  "liberty": "asap7_rvt_tt.lib",
+  "outdir": "syn/out/frontend.asap7.tt",
+  "tried": [
+    {
+      "target_ps": 250.0,
+      "critical_path_ns": 1.2627,
+      "cells": 24717,
+      "area_um2": 3338.3826
+    }
+  ],
+  "corners": {
+    "tt": 1.2627,
+    "ss": 1.8953
+  }
+}

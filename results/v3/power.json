@@ -1,0 +1,406 @@
+{
+ "corner": "asap7 tt, 0.70 V, 25 C",
+ "period_ns": 1.1509,
+ "programs": {
+  "dhrystone": {
+   "replay": "348243 cycles compared, 0 differ",
+   "cycles": 329273,
+   "ipc": 0.8444,
+   "groups_mw": {
+    "sequential": {
+     "internal": 17.80022,
+     "switching": 0.11877,
+     "leakage": 0.0074,
+     "total": 17.92639
+    },
+    "combinational": {
+     "internal": 0.59536,
+     "switching": 1.24617,
+     "leakage": 0.00549,
+     "total": 1.84702
+    },
+    "clock": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "macro": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "pad": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "total": {
+     "internal": 18.39565,
+     "switching": 1.36495,
+     "leakage": 0.01288,
+     "total": 19.77348
+    }
+   },
+   "registers_mw": {
+    "u_core.u_csr": {
+     "flops": 376,
+     "total": 0.42544
+    },
+    "u_icache": {
+     "flops": 190,
+     "total": 0.21051
+    },
+    "u_core.u_frontend": {
+     "flops": 1482,
+     "total": 1.72371
+    },
+    "u_core.u_rob": {
+     "flops": 1755,
+     "total": 1.81572
+    },
+    "u_core.u_iq": {
+     "flops": 2662,
+     "total": 2.83334
+    },
+    "u_core.u_exec": {
+     "flops": 1188,
+     "total": 1.46926
+    },
+    "u_dcache": {
+     "flops": 421,
+     "total": 0.45985
+    },
+    "u_core.u_lsu": {
+     "flops": 1323,
+     "total": 1.38654
+    },
+    "u_core.u_rename": {
+     "flops": 1617,
+     "total": 1.68585
+    },
+    "u_core.u_frontend.u_ras": {
+     "flops": 243,
+     "total": 0.27349
+    },
+    "other": {
+     "flops": 4,
+     "total": 0.00454
+    },
+    "u_core.u_frontend.u_bpred": {
+     "flops": 3328,
+     "total": 3.57715
+    },
+    "u_core.u_exec.u_rf": {
+     "flops": 2016,
+     "total": 2.07011
+    }
+   },
+   "annotated_percent": 99.96,
+   "power_mw": 19.773,
+   "energy_per_instruction_pj": 26.952
+  },
+  "coremark": {
+   "replay": "338658 cycles compared, 0 differ",
+   "cycles": 322247,
+   "ipc": 0.9723,
+   "groups_mw": {
+    "sequential": {
+     "internal": 17.64308,
+     "switching": 0.13592,
+     "leakage": 0.00743,
+     "total": 17.78643
+    },
+    "combinational": {
+     "internal": 0.67222,
+     "switching": 1.42145,
+     "leakage": 0.00548,
+     "total": 2.09915
+    },
+    "clock": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "macro": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "pad": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "total": {
+     "internal": 18.31529,
+     "switching": 1.55736,
+     "leakage": 0.01291,
+     "total": 19.88557
+    }
+   },
+   "registers_mw": {
+    "u_core.u_csr": {
+     "flops": 376,
+     "total": 0.42513
+    },
+    "u_icache": {
+     "flops": 190,
+     "total": 0.20766
+    },
+    "u_core.u_frontend": {
+     "flops": 1482,
+     "total": 1.74374
+    },
+    "u_core.u_rob": {
+     "flops": 1755,
+     "total": 1.81156
+    },
+    "u_core.u_iq": {
+     "flops": 2662,
+     "total": 2.80416
+    },
+    "u_core.u_exec": {
+     "flops": 1188,
+     "total": 1.49234
+    },
+    "u_core.u_rename": {
+     "flops": 1617,
+     "total": 1.66378
+    },
+    "u_core.u_lsu": {
+     "flops": 1323,
+     "total": 1.37887
+    },
+    "u_dcache": {
+     "flops": 421,
+     "total": 0.45712
+    },
+    "other": {
+     "flops": 4,
+     "total": 0.00446
+    },
+    "u_core.u_frontend.u_ras": {
+     "flops": 243,
+     "total": 0.27087
+    },
+    "u_core.u_frontend.u_bpred": {
+     "flops": 3328,
+     "total": 3.47174
+    },
+    "u_core.u_exec.u_rf": {
+     "flops": 2016,
+     "total": 2.06171
+    }
+   },
+   "annotated_percent": 99.96,
+   "power_mw": 19.886,
+   "energy_per_instruction_pj": 23.537
+  },
+  "matmul": {
+   "replay": "124140 cycles compared, 0 differ",
+   "cycles": 117936,
+   "ipc": 1.555,
+   "groups_mw": {
+    "sequential": {
+     "internal": 18.43174,
+     "switching": 0.21901,
+     "leakage": 0.00737,
+     "total": 18.65813
+    },
+    "combinational": {
+     "internal": 0.98106,
+     "switching": 2.0102,
+     "leakage": 0.0055,
+     "total": 2.99675
+    },
+    "clock": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "macro": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "pad": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "total": {
+     "internal": 19.41275,
+     "switching": 2.2292,
+     "leakage": 0.01287,
+     "total": 21.65482
+    }
+   },
+   "registers_mw": {
+    "u_core.u_frontend": {
+     "flops": 1482,
+     "total": 1.96237
+    },
+    "u_icache": {
+     "flops": 190,
+     "total": 0.21395
+    },
+    "u_core.u_exec": {
+     "flops": 1188,
+     "total": 1.61946
+    },
+    "u_core.u_rob": {
+     "flops": 1755,
+     "total": 1.85766
+    },
+    "u_core.u_csr": {
+     "flops": 376,
+     "total": 0.42863
+    },
+    "u_core.u_iq": {
+     "flops": 2662,
+     "total": 2.97139
+    },
+    "u_core.u_rename": {
+     "flops": 1617,
+     "total": 1.75567
+    },
+    "u_core.u_lsu": {
+     "flops": 1323,
+     "total": 1.41708
+    },
+    "u_dcache": {
+     "flops": 421,
+     "total": 0.46429
+    },
+    "other": {
+     "flops": 4,
+     "total": 0.00452
+    },
+    "u_core.u_frontend.u_ras": {
+     "flops": 243,
+     "total": 0.27433
+    },
+    "u_core.u_frontend.u_bpred": {
+     "flops": 3328,
+     "total": 3.57541
+    },
+    "u_core.u_exec.u_rf": {
+     "flops": 2016,
+     "total": 2.12305
+    }
+   },
+   "annotated_percent": 99.96,
+   "power_mw": 21.655,
+   "energy_per_instruction_pj": 16.027
+  },
+  "branchy": {
+   "replay": "141664 cycles compared, 0 differ",
+   "cycles": 141406,
+   "ipc": 0.7921,
+   "groups_mw": {
+    "sequential": {
+     "internal": 18.22256,
+     "switching": 0.19782,
+     "leakage": 0.00739,
+     "total": 18.42777
+    },
+    "combinational": {
+     "internal": 1.08378,
+     "switching": 2.10571,
+     "leakage": 0.00554,
+     "total": 3.19503
+    },
+    "clock": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "macro": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "pad": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "total": {
+     "internal": 19.30645,
+     "switching": 2.30351,
+     "leakage": 0.01293,
+     "total": 21.62289
+    }
+   },
+   "registers_mw": {
+    "u_icache": {
+     "flops": 190,
+     "total": 0.21402
+    },
+    "u_core.u_frontend": {
+     "flops": 1482,
+     "total": 1.92237
+    },
+    "u_core.u_csr": {
+     "flops": 376,
+     "total": 0.42688
+    },
+    "u_core.u_iq": {
+     "flops": 2662,
+     "total": 2.90373
+    },
+    "u_core.u_exec": {
+     "flops": 1188,
+     "total": 1.5912
+    },
+    "u_core.u_rob": {
+     "flops": 1755,
+     "total": 1.84089
+    },
+    "u_core.u_rename": {
+     "flops": 1617,
+     "total": 1.75124
+    },
+    "u_core.u_lsu": {
+     "flops": 1323,
+     "total": 1.41152
+    },
+    "other": {
+     "flops": 4,
+     "total": 0.00452
+    },
+    "u_dcache": {
+     "flops": 421,
+     "total": 0.46384
+    },
+    "u_core.u_frontend.u_bpred": {
+     "flops": 3328,
+     "total": 3.56476
+    },
+    "u_core.u_frontend.u_ras": {
+     "flops": 243,
+     "total": 0.27434
+    },
+    "u_core.u_exec.u_rf": {
+     "flops": 2016,
+     "total": 2.06542
+    }
+   },
+   "annotated_percent": 99.96,
+   "power_mw": 21.623,
+   "energy_per_instruction_pj": 31.418
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+  "top": "rename",
+  "pdk": "asap7",
+  "corner": "tt",
+  "target_ps": 250.0,
+  "sram": "blackbox",
+  "flattened": true,
+  "abc_effort": "high",
+  "cells": 10438,
+  "flops": 1617,
+  "area_um2": 1283.75442,
+  "fanout_buffers": 124,
+  "sram_clk_to_q_ps": 200,
+  "sram_setup_ps": 50,
+  "min_period_ns": 1.0376,
+  "critical_path": {
+    "start": "u_free_list.head_q_$_DFF_PN0__Q",
+    "end": "disp_rdy2_o[1]",
+    "levels": 18,
+    "blocks": {}
+  },
+  "fmax_mhz": 963.8,
+  "worst_stage_ns": 0.0598,
+  "worst_stage_fanout": 13,
+  "yosys_seconds": 10.1,
+  "liberty": "asap7_rvt_tt.lib",
+  "outdir": "syn/out/rename.asap7.tt",
+  "tried": [
+    {
+      "target_ps": 250.0,
+      "critical_path_ns": 1.0376,
+      "cells": 10438,
+      "area_um2": 1283.75442
+    }
+  ],
+  "corners": {
+    "tt": 1.0376,
+    "ss": 1.567
+  }
+}

@@ -1,0 +1,61 @@
+{
+ "memory_latency_cycles": 20,
+ "ipc": {
+  "base": {
+   "dhrystone": 0.828,
+   "coremark": 0.9271,
+   "chase": 0.4806,
+   "loop": 1.2505,
+   "branchy": 0.7921,
+   "matmul": 1.555
+  },
+  "2 checkpoints": {
+   "dhrystone": 0.7429,
+   "coremark": 0.8219,
+   "chase": 0.4806,
+   "loop": 1.2505,
+   "branchy": 0.7544,
+   "matmul": 1.555
+  },
+  "8 checkpoints": {
+   "dhrystone": 0.8418,
+   "coremark": 0.9374,
+   "chase": 0.4806,
+   "loop": 1.2505,
+   "branchy": 0.7921,
+   "matmul": 1.555
+  },
+  "ROB 64, 96 registers": {
+   "dhrystone": 0.828,
+   "coremark": 0.9274,
+   "chase": 0.4808,
+   "loop": 1.2505,
+   "branchy": 0.7921,
+   "matmul": 1.555
+  },
+  "IQ 8": {
+   "dhrystone": 0.828,
+   "coremark": 0.8942,
+   "chase": 0.4804,
+   "loop": 1.2461,
+   "branchy": 0.7868,
+   "matmul": 1.4251
+  },
+  "IQ 32": {
+   "dhrystone": 0.828,
+   "coremark": 0.9288,
+   "chase": 0.4806,
+   "loop": 1.2505,
+   "branchy": 0.7921,
+   "matmul": 1.555
+  },
+  "LQ 16, SQ 16": {
+   "dhrystone": 0.8495,
+   "coremark": 0.9289,
+   "chase": 0.4806,
+   "loop": 1.2505,
+   "branchy": 0.7921,
+   "matmul": 1.555
+  }
+ }
+}
