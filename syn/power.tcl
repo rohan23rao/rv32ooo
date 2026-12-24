@@ -1,6 +1,6 @@
 # Average power of a mapped netlist from recorded switching activity.
 # Environment: STA_LIB, STA_BB_LIB, STA_NETLIST, STA_TOP, STA_PERIOD_NS, STA_SAIF, STA_SCOPE.
-# STA_REGS gets the power of every register.
+# STA_CELLS gets the power of every cell.
 read_liberty $env(STA_LIB)
 set_cmd_units -time ns -capacitance pf -resistance kohm -voltage v -power mW
 if {[info exists env(STA_BB_LIB)]} { read_liberty $env(STA_BB_LIB) }
@@ -14,5 +14,5 @@ puts "==== annotation ===="
 report_activity_annotation
 puts "==== power ===="
 report_power -digits 6
-report_power -instances [all_registers -cells] -format json > $env(STA_REGS)
+report_power -instances [get_cells *] -format json > $env(STA_CELLS)
 exit

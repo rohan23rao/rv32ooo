@@ -23,6 +23,9 @@ from bench import BENCH, COMMON, FLAGS
 from gate_table import Netlist
 from simlib import BUILD, ROOT, compile_elf, pmap, run
 
+sys.path.insert(0, os.path.join(ROOT, "pnr"))
+import blocks as cell_block  # noqa: E402
+
 LIB = "/opt/pdk/asap7/merged/asap7_rvt_tt.lib"
 
 
@@ -33,22 +36,20 @@ def sh(cmd, **kw):
     return r.stdout
 
 
-BLOCKS = ("u_core.u_frontend.u_bpred", "u_core.u_frontend.u_ras", "u_core.u_frontend",
-          "u_core.u_rename", "u_core.u_iq", "u_core.u_exec.u_rf", "u_core.u_exec",
-          "u_core.u_lsu", "u_core.u_rob", "u_core.u_csr", "u_icache", "u_dcache")
-
-
-def block(cell):
-    return next((b for b in BLOCKS if cell.startswith((b + ".", b + "/"))), "other")
-
-
 def build_sim(work):
     exe = os.path.join(work, "gate_sim")
     sh(["g++", "-O3", "-march=native", "-o", exe, os.path.join(ROOT, "tb/harness/gate_sim.cpp")])
     return exe
 
 
-def program_power(name, sim, net, netdir, period, work):
+def cell_blocks(path):
+    """{instance: (block, kind)}; pnr/blocks.py says which block a gate is in."""
+    cells = cell_block.read(path)
+    kind = {"DFF": "flops", "ICG": "clock_gates"}
+    return {c[1]: (b, kind.get(c[0][:3], "gates")) for c, b in zip(cells, cell_block.assign(cells))}
+
+
+def program_power(name, sim, net, blocks, netdir, period, work):
     # fewer passes than the performance runs, the loops are the same
     short = [f if not f.startswith("-DITERATIONS") else "-DITERATIONS=1" for f in BENCH[name][1]]
     elf = compile_elf(os.path.join(work, name + ".elf"), COMMON + BENCH[name][0], FLAGS + short)
@@ -63,7 +64,7 @@ def program_power(name, sim, net, netdir, period, work):
     cycles, enabled = net.saif(counts, saif, period)
     env = dict(os.environ, STA_LIB=LIB, STA_NETLIST=os.path.join(netdir, "netlist.v"),
                STA_TOP="ooo_top", STA_PERIOD_NS=str(period), STA_SAIF=saif,
-               STA_SCOPE="ooo_top", STA_REGS=os.path.join(work, name + ".regs.json"))
+               STA_SCOPE="ooo_top", STA_CELLS=os.path.join(work, name + ".cells.json"))
     bb = os.path.join(netdir, "blackboxes.lib")
     if os.path.exists(bb):
         env["STA_BB_LIB"] = bb
@@ -71,7 +72,7 @@ def program_power(name, sim, net, netdir, period, work):
     open(os.path.join(work, name + ".rpt"), "w").write(rpt)
     ipc = s["instructions"] / s["cycles"]
     res = {"replay": msg, "cycles": cycles, "ipc": round(ipc, 4), "groups_mw": {},
-           "registers_mw": {}}
+           "blocks_mw": {}}
     m = re.search(r"^saif\s+(\d+)", rpt, re.M)
     un = re.search(r"^unannotated\s+(\d+)", rpt, re.M)
     if m and un:
@@ -81,13 +82,15 @@ def program_power(name, sim, net, netdir, period, work):
         res["groups_mw"][g.lower()] = {k: round(1e3 * float(x), 5) for k, x in
                                        zip(("internal", "switching", "leakage", "total"),
                                            (i, sw, lk, tot))}
-    for r in json.loads(open(env["STA_REGS"]).read().replace("\\", "")):
-        blk = block(r["name"])
-        x = res["registers_mw"].setdefault(blk, {"flops": 0, "total": 0.0})
-        x["flops"] += 1
-        x["total"] += 1e3 * r["total"]
-    for x in res["registers_mw"].values():
-        x["total"] = round(x["total"], 5)
+    for r in json.loads(open(env["STA_CELLS"]).read().replace("\\", "")):
+        if r["name"] not in blocks and r["total"] == 0:
+            continue                        # a cache array
+        blk, kind = blocks[r["name"]]
+        x = res["blocks_mw"].setdefault(blk, {"flops": 0.0, "clock_gates": 0.0, "gates": 0.0})
+        x[kind] += 1e3 * r["total"]
+    for x in res["blocks_mw"].values():
+        for k in x:
+            x[k] = round(x[k], 4)
     p = res["groups_mw"]["total"]["total"]
     res["power_mw"] = round(p, 3)
     res["energy_per_instruction_pj"] = round(p * period / ipc, 3)
@@ -109,8 +112,9 @@ def main():
     sim = build_sim(work)
     net = Netlist(os.path.join(a.netlist, "netlist.v"), LIB, work)
     net.write(os.path.join(work, "table"))
+    blocks = cell_blocks(os.path.join(a.netlist, "netlist.v"))
     out = {"corner": "asap7 tt, 0.70 V, 25 C", "period_ns": a.period, "programs": {}}
-    for name, r in pmap(lambda n: program_power(n, sim, net, a.netlist, a.period, work),
+    for name, r in pmap(lambda n: program_power(n, sim, net, blocks, a.netlist, a.period, work),
                         a.programs.split(",")):
         out["programs"][name] = r
         print(f"{name:<10} {r['power_mw']:>8.2f} mW  {r['energy_per_instruction_pj']:>6.2f} pJ per "

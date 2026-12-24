@@ -13,9 +13,10 @@ import re
 import sys
 
 LIB = "/opt/pdk/asap7/merged/asap7_rvt_tt.lib"
-PREFIX = [("u_exec.u_rf.", "regfile"), ("u_exec.", "execute"), ("u_iq.", "issue"),
+PREFIX = [("u_icache.", "icache"), ("u_dcache.", "dcache"),
+          ("u_exec.u_rf.", "regfile"), ("u_exec.", "execute"), ("u_iq.", "issue"),
           ("u_rename.", "rename"), ("u_rob.", "rob"), ("u_lsu.", "lsu"),
-          ("u_frontend.", "frontend"), ("u_csr.", "csr")]
+          ("u_frontend.u_bpred.", "predictor"), ("u_frontend.", "frontend"), ("u_csr.", "csr")]
 
 
 def areas():
@@ -52,10 +53,10 @@ def assign(cells):
         for p, n in pins.items():
             if p in ("Y", "Q", "QN", "H", "L", "CON", "SN"):
                 drv[n] = i
-            elif p != "CLK":
+            elif p not in ("CLK", "GCLK"):
                 sinks[n].append(i)
         for pre, blk in PREFIX:
-            if name.startswith(pre):
+            if name.removeprefix("u_core.").startswith(pre):
                 label[i] = blk
                 break
     fixed = set(label)
