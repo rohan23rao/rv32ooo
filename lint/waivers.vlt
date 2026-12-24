@@ -1,0 +1,17 @@
+`verilator_config
+// Lint waivers, one reason per entry.
+
+// Fires in every module that has `negedge rst_n` flops and an SVA
+// `disable iff (!rst_n)`. The reset rule itself is checked by
+// scripts/check_style.sh check 3.
+lint_off -rule SYNCASYNCNET
+
+// Unused outputs are left explicitly empty rather than omitted.
+lint_off -rule PINCONNECTEMPTY
+
+// Wide structs (uop_t, iq_uop_t, commit_t, br_res_t) are passed whole to
+// modules that read a few of their fields.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/*"
+
+// Shared constants that only the testbench or another configuration reads.
+lint_off -rule UNUSEDPARAM -file "*ooo_pkg.sv"
