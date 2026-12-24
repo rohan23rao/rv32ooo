@@ -39,7 +39,7 @@ module frontend
   input  pc_t              br_ras_top_i
 );
 
-  logic             br_redirect, dec_redirect, dec_fix;
+  logic             br_redirect, dec_redirect, dec_fix, fix_q;
   pc_t              dec_redirect_pc;
   ghr_t             dec_redirect_ghr;
 
@@ -47,7 +47,7 @@ module frontend
   fb_entry_t [1:0]  fb_data;
 
   assign br_redirect  = br_i.valid && br_i.mispredict;
-  assign dec_redirect = dec_fix && !flush_i && !br_redirect;
+  assign dec_redirect = fix_q && !flush_i && !br_redirect;
 
   // ---- fetch and prediction ----
   logic [31:3]      bp_grp;
@@ -127,11 +127,11 @@ module frontend
       .uop_o        (dec[s]),
       .is_jal_o     (is_jal[s]),
       .is_cond_o    (is_cond[s]),
-      .is_call_o    (is_call[s]),
-      .is_ret_o     (is_ret[s]),
       .direct_tgt_o (direct_tgt[s])
     );
-    assign ras_op[s] = is_call[s] || is_ret[s];
+    assign is_call[s] = fb_data[s].is_call;
+    assign is_ret[s]  = fb_data[s].is_ret;
+    assign ras_op[s]  = is_call[s] || is_ret[s];
   end
 
   // decode register: reloaded once both slots have gone to rename
@@ -141,18 +141,23 @@ module frontend
   logic        load;
 
   assign d_left = d_valid_q & ~uop_fire_i;
-  assign load   = (d_left == 2'b00);
+  // what is in the fetch buffer while a redirect is pending is wrong path
+  assign load   = (d_left == 2'b00) && !fix_q;
 
-  // one return-stack operation per cycle; a second one waits its turn
+  // One return-stack operation per cycle; a second one waits its turn. So does
+  // one behind an instruction that may still turn out to redirect fetch, which
+  // keeps the target comparison out of the way of the stack.
+  logic may_fix0;
+  assign may_fix0 = fb_data[0].pred_taken || is_jal[0] || is_ret[0];
   assign take[0] = load && fb_valid[0];
-  assign take[1] = load && fb_valid[1] && !(ras_op[0] && ras_op[1]);
+  assign take[1] = load && fb_valid[1] && !((ras_op[0] || may_fix0) && ras_op[1]);
 
   // Per slot: what the next pc should have been, given what decode knows.
   logic [1:0] fix;
   pc_t  [1:0] fix_pc, link_pc;
   logic [1:0] taken_fixed;
   ras_ptr_t   ras_ptr, ras_ptr_after;
-  pc_t        ras_top, ras_top_after;
+  pc_t        ras_top, ras_top_after, ret_pc;
   logic       ras_push, ras_pop;
 
   always_comb begin
@@ -166,8 +171,8 @@ module frontend
         fix_pc[s]      = direct_tgt[s];
         taken_fixed[s] = 1'b1;
       end else if (is_ret[s]) begin
-        fix[s]         = !fb_data[s].pred_taken || (fb_data[s].pred_tgt != ras_top);
-        fix_pc[s]      = ras_top;
+        fix[s]         = !fb_data[s].pred_taken || (fb_data[s].pred_tgt != ret_pc);
+        fix_pc[s]      = ret_pc;
         taken_fixed[s] = 1'b1;
       end else if (!dec[s].is_br && fb_data[s].pred_taken) begin
         // the BTB hit on something that is not a branch
@@ -182,28 +187,42 @@ module frontend
   assign fb_pop      = {1'b0, take[0]} + {1'b0, take[1]};
 
   assign dec_fix          = (d_wvalid[0] && fix[0]) || (d_wvalid[1] && fix[1]);
-  assign dec_redirect_pc  = fix[0] ? fix_pc[0] : fix_pc[1];
-  assign dec_redirect_ghr = fix[0]
-    ? (is_cond[0] ? {dec[0].ghr[GHR_W-2:0], 1'b1} : dec[0].ghr)
-    : (is_cond[1] ? {dec[1].ghr[GHR_W-2:0], 1'b1} : dec[1].ghr);
 
-  assign btb_we_d  = dec_redirect && (fix[0] ? is_jal[0] : is_jal[1]);
-  assign btb_pc_d  = fix[0] ? dec[0].pc : dec[1].pc;
+  // Fetch is redirected in the next cycle: reading the buffer, decoding,
+  // adding up the target and comparing it is a cycle's work.
+  logic fix_jal_q;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) fix_q <= 1'b0;
+    else        fix_q <= dec_fix && !flush_i && !br_redirect;
+  end
+  always_ff @(posedge clk) begin // no-reset: qualified by fix_q
+    dec_redirect_pc  <= fix[0] ? fix_pc[0] : fix_pc[1];
+    dec_redirect_ghr <= fix[0]
+      ? (is_cond[0] ? {dec[0].ghr[GHR_W-2:0], 1'b1} : dec[0].ghr)
+      : (is_cond[1] ? {dec[1].ghr[GHR_W-2:0], 1'b1} : dec[1].ghr);
+    fix_jal_q        <= fix[0] ? is_jal[0] : is_jal[1];
+    btb_pc_d         <= fix[0] ? dec[0].pc : dec[1].pc;
+  end
+  assign btb_we_d  = dec_redirect && fix_jal_q;
   assign btb_tgt_d = dec_redirect_pc;
 
   // ---- return stack ----
+  // It holds the pc of the call. Adding one when it is used instead of when it
+  // is pushed keeps the adder out of the path into the stack.
+  assign ret_pc = ras_top + pc_t'(1);
+
   logic ras_slot1;
   assign ras_slot1 = !ras_op[0];
   assign ras_push  = !(flush_i || br_redirect) &&
-                     ((d_wvalid[0] && is_call[0]) || (d_wvalid[1] && ras_slot1 && is_call[1]));
+                     ((take[0] && is_call[0]) || (take[1] && ras_slot1 && is_call[1]));
   assign ras_pop   = !(flush_i || br_redirect) &&
-                     ((d_wvalid[0] && is_ret[0]) || (d_wvalid[1] && ras_slot1 && is_ret[1]));
+                     ((take[0] && is_ret[0]) || (take[1] && ras_slot1 && is_ret[1]));
 
   ras u_ras (
     .clk, .rst_n,
     .push_i        (ras_push),
     .pop_i         (ras_pop),
-    .push_pc_i     (ras_slot1 ? link_pc[1] : link_pc[0]),
+    .push_pc_i     (ras_slot1 ? fb_data[1].pc : fb_data[0].pc),
     .ptr_o         (ras_ptr),
     .top_o         (ras_top),
     .ptr_after_o   (ras_ptr_after),

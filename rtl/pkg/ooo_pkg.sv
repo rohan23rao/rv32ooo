@@ -102,6 +102,8 @@ package ooo_pkg;
   typedef struct packed {
     pc_t         pc;
     logic [31:0] insn;
+    logic        is_call;   // found while the word is written into the buffer:
+    logic        is_ret;    // they decide how many entries decode takes
     logic        pred_taken;
     pc_t         pred_tgt;
     ghr_t        ghr;       // history before this instruction
@@ -204,6 +206,17 @@ package ooo_pkg;
     logic        is_ld;
     logic        is_st;
   } commit_t;
+
+  // Calls and returns by the link registers of the calling convention, x1 and
+  // x5. {call, return}
+  function automatic logic [1:0] pre_decode(logic [31:0] insn);
+    logic jal, jalr, link_rd, link_rs1;
+    jal      = (insn[6:0] == 7'b1101111);
+    jalr     = (insn[6:0] == 7'b1100111) && (insn[14:12] == 3'b000);
+    link_rd  = (insn[11:7] == 5'd1) || (insn[11:7] == 5'd5);
+    link_rs1 = (insn[19:15] == 5'd1) || (insn[19:15] == 5'd5);
+    return {(jal || jalr) && link_rd, jalr && link_rs1 && !link_rd};
+  endfunction
 
   // Killed by the branch resolving now: its bit is in my mask.
   function automatic logic br_kill(br_res_t r, br_mask_t m);

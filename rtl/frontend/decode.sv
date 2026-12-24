@@ -15,8 +15,6 @@ module decode
   output uop_t       uop_o,
   output logic       is_jal_o,
   output logic       is_cond_o,
-  output logic       is_call_o,     // pushes the return stack
-  output logic       is_ret_o,      // pops it
   output pc_t        direct_tgt_o   // pc + imm for jal and branches
 );
 
@@ -43,14 +41,8 @@ module decode
   assign direct       = pc + (is_jal_o ? imm_j : imm_b);
   assign direct_tgt_o = direct[31:2];
 
-  // x1 and x5 are the link registers of the calling convention
-  assign link_rd  = (insn[11:7] == 5'd1) || (insn[11:7] == 5'd5);
-  assign link_rs1 = (insn[19:15] == 5'd1) || (insn[19:15] == 5'd5);
-
   assign is_jal_o  = (opcode == 7'b1101111);
   assign is_cond_o = uop_o.is_br && !uop_o.is_jalr;
-  assign is_call_o = (is_jal_o || uop_o.is_jalr) && link_rd;
-  assign is_ret_o  = uop_o.is_jalr && link_rs1 && !link_rd;
 
   logic illegal;
   logic use_rs1, use_rs2, use_rd;

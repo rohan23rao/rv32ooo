@@ -113,6 +113,8 @@ module fetch
       for (int s = 0; s < 2; s++) begin
         f1_ent_q[s].pc         <= {pc_q[31:3], s[0]};
         f1_ent_q[s].insn       <= '0;
+        f1_ent_q[s].is_call    <= 1'b0;
+        f1_ent_q[s].is_ret     <= 1'b0;
         f1_ent_q[s].pred_taken <= bp_taken_i[s];
         f1_ent_q[s].pred_tgt   <= bp_tgt_i[s];
         f1_ent_q[s].ghr        <= (s == 0) ? ghr_q : ghr_s1;
@@ -129,6 +131,8 @@ module fetch
     fb_wdata = f1_ent_q;
     fb_wdata[0].insn = ic_resp_data_i[31:0];
     fb_wdata[1].insn = ic_resp_data_i[63:32];
+    for (int s = 0; s < 2; s++)
+      {fb_wdata[s].is_call, fb_wdata[s].is_ret} = pre_decode(fb_wdata[s].insn);
   end
 
   fetch_buffer u_fb (
