@@ -10,7 +10,6 @@ numbers under results/ from it. ORFS lives in /opt/orfs and runs through
 """
 import argparse
 import os
-import shutil
 import subprocess
 import sys
 
@@ -29,10 +28,14 @@ def main():
     a = ap.parse_args()
     out = os.path.join(HERE, "out", a.name)
     os.makedirs(out, exist_ok=True)
+    # constants need tie cells, one per pin so that none has a long wire
     net = os.path.join(out, "netlist.v")
-    if not os.path.exists(net) or open(net).read() != open(a.netlist).read():
-        shutil.copy(a.netlist, net)
-    env = [f"PNR_NETLIST={net}", f"PNR_DIR={HERE}/asap7", f"PNR_PERIOD_PS={a.period}",
+    subprocess.run(["yosys", "-q", "-p", f"read_verilog {a.netlist}; "
+                    "hilomap -hicell TIEHIx1_ASAP7_75t_R H -locell TIELOx1_ASAP7_75t_R L; "
+                    f"clean; write_verilog -noattr -noexpr {net}"], check=True)
+    subprocess.run([sys.executable, os.path.join(HERE, "blocks.py"), net,
+                    os.path.join(out, "blocks.txt")], check=True)
+    env = [f"PNR_BLOCKS={out}/blocks.txt", f"PNR_NETLIST={net}", f"PNR_DIR={HERE}/asap7", f"PNR_PERIOD_PS={a.period}",
            f"PNR_REGIONS={a.regions}", f"WORK_HOME={out}", f"NUM_CORES={a.cores}",
            "FLOW_VARIANT=base"]
     for t in a.targets:

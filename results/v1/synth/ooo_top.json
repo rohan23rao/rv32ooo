@@ -1,0 +1,106 @@
+{
+  "top": "ooo_top",
+  "pdk": "asap7",
+  "corner": "tt",
+  "target_ps": 250.0,
+  "sram": "blackbox",
+  "flattened": true,
+  "abc_effort": "high",
+  "cells": 105381,
+  "flops": 16361,
+  "area_um2": 13028.979599999999,
+  "fanout_buffers": 1088,
+  "sram_clk_to_q_ps": 200,
+  "sram_setup_ps": 50,
+  "min_period_ns": 1.5396,
+  "critical_path": {
+    "start": "u_core.u_rob.head_q_$_DFF_PN0__Q_3",
+    "end": "u_core.u_csr.minstret_q_$_DFF_PN0__Q_62",
+    "levels": 36,
+    "blocks": {
+      "u_core.u_frontend.u_fetch": {
+        "slack_ns": 0.0454,
+        "start": "u_core.u_frontend.u_fetch.u_fb.rd_q_$_DFF_PN0__Q_1/QN",
+        "end": "u_core.u_frontend.u_fetch.u_fb.cnt_q_$_DFF_PN0__Q/D"
+      },
+      "u_core.u_frontend": {
+        "slack_ns": 0.0129,
+        "start": "u_core.u_frontend.u_fetch.u_fb.rd_q_$_DFF_PN0__Q_1/QN",
+        "end": "u_core.u_frontend.u_ras.stack_q[4]_$_DFFE_PN0P__Q_13/D"
+      },
+      "u_core.u_rename.u_map": {
+        "slack_ns": 0.0613,
+        "start": "u_core.u_exec.x_uop_q_$_DFF_P__Q_72/Q",
+        "end": "u_core.u_rename.u_map.spec_q_$_DFF_PN0__Q_30/D"
+      },
+      "u_core.u_rename.u_free_list": {
+        "slack_ns": 0.1433,
+        "start": "u_core.u_exec.x_uop_q_$_DFF_P__Q_72/Q",
+        "end": "u_core.u_rename.u_free_list.ckpt_q[0]_$_DFFE_PP__Q_1/D"
+      },
+      "u_core.u_rename": {
+        "slack_ns": 0.0197,
+        "start": "u_core.u_exec.x_uop_q_$_DFF_P__Q_72/Q",
+        "end": "u_core.u_rename.u_busy.busy_q_$_DFF_PN0__Q_61/D"
+      },
+      "u_core.u_iq": {
+        "slack_ns": 0.0722,
+        "start": "u_core.u_exec.x_uop_q_$_DFF_P__Q_72/Q",
+        "end": "u_core.u_iq.rdy2_q_$_DFF_P__Q/D"
+      },
+      "u_core.u_exec.u_rf": {
+        "slack_ns": 0.2984,
+        "start": "u_core.u_exec.x_b_q_$_DFF_P__Q_1/Q",
+        "end": "u_core.u_exec.u_rf.mem_q[25]_$_DFFE_PP__Q/D"
+      },
+      "u_core.u_exec": {
+        "slack_ns": 0.2584,
+        "start": "u_core.u_exec.u_div.dvs_q_$_DFFE_PP__Q_2/Q",
+        "end": "u_core.u_exec.u_div.rem_q_$_SDFFE_PP0P__Q_10/D"
+      },
+      "u_core.u_lsu": {
+        "slack_ns": 0.098,
+        "start": "u_core.u_exec.x_uop_q_$_DFF_P__Q_72/Q",
+        "end": "u_core.u_lsu.l_pd_q[3]_$_DFFE_PP__Q/D"
+      },
+      "u_core.u_rob": {
+        "slack_ns": 0.0669,
+        "start": "u_core.u_exec.x_uop_q_$_DFF_P__Q_72/Q",
+        "end": "u_core.u_rob.ent_q[5]_$_DFFE_PP__Q_13/D"
+      },
+      "u_core.u_csr": {
+        "slack_ns": 0.0001,
+        "start": "u_core.u_rob.head_q_$_DFF_PN0__Q_3/QN",
+        "end": "u_core.u_csr.minstret_q_$_DFF_PN0__Q_62/D"
+      },
+      "u_icache": {
+        "slack_ns": 0.0697,
+        "start": "u_core.u_frontend.u_fetch.u_fb.rd_q_$_DFF_PN0__Q_1/QN",
+        "end": "u_icache.s1_addr_q_$_DFFE_PP__Q_1/D"
+      },
+      "u_dcache": {
+        "slack_ns": 0.4003,
+        "start": "u_core.u_exec.x_uop_q_$_DFF_P__Q_72/Q",
+        "end": "u_dcache.m_addr_q_$_DFFE_PP__Q/D"
+      }
+    }
+  },
+  "fmax_mhz": 649.5,
+  "worst_stage_ns": 0.1045,
+  "worst_stage_fanout": 15,
+  "yosys_seconds": 147.8,
+  "liberty": "asap7_rvt_tt.lib",
+  "outdir": "syn/out/ooo_top.asap7.tt",
+  "tried": [
+    {
+      "target_ps": 250.0,
+      "critical_path_ns": 1.5396,
+      "cells": 105381,
+      "area_um2": 13028.979599999999
+    }
+  ],
+  "corners": {
+    "tt": 1.5396,
+    "ss": 2.3282
+  }
+}
