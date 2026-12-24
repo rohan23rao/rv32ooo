@@ -58,7 +58,10 @@ module issue_queue
 
   // ---- select ----
   logic [N-1:0]     req, req0, req1, req2, gnt0, gnt1, gnt2, gnt_all, gnt;
-  logic [N-1:0]     is_alu, is_br, is_csr, is_mul, is_div, is_mem;
+
+  // Every instruction is bound to a port when it enters, so the three selects
+  // run side by side. Class and port are stored decoded.
+  logic [N-1:0]     p0_alu_q, p0_mul_q, p0_div_q, p1_q, p2_q;
 
   // one request per port, oldest wins
   function automatic logic [N-1:0] oldest(logic [N-1:0] r, logic [N-1:0] age [N]);
@@ -68,21 +71,12 @@ module issue_queue
   endfunction
 
   always_comb begin
-    for (int i = 0; i < N; i++) begin
-      is_alu[i] = (uop_q[i].fu == FU_ALU);
-      is_br[i]  = (uop_q[i].fu == FU_BR);
-      is_csr[i] = (uop_q[i].fu == FU_CSR);
-      is_mul[i] = (uop_q[i].fu == FU_MUL);
-      is_div[i] = (uop_q[i].fu == FU_DIV);
-      is_mem[i] = (uop_q[i].fu == FU_LD) || (uop_q[i].fu == FU_ST);
-    end
     req  = valid_q & rdy1_q & rdy2_q;
-    req0 = req & ((is_alu & {N{!late_slot_i}}) | is_mul | (is_div & {N{!div_busy_i}}));
+    req0 = req & ((p0_alu_q & {N{!late_slot_i}}) | p0_mul_q | (p0_div_q & {N{!div_busy_i}}));
     gnt0 = oldest(req0, age_q);
-    // port 1 takes the oldest that port 0 did not
-    req1 = req & (is_alu | is_br | is_csr) & ~gnt0;
+    req1 = req & p1_q;
     gnt1 = oldest(req1, age_q);
-    req2 = req & is_mem;
+    req2 = req & p2_q;
     gnt2 = oldest(req2, age_q);
     gnt_all = gnt0 | gnt1 | gnt2;
   end
@@ -128,7 +122,7 @@ module issue_queue
     if (late_slot_i) begin
       wake_o[0] = late_wake_i;
     end else begin
-      wake_o[0].valid = (|(gnt_p[0] & is_alu)) && iss_uop_o[0].wr;
+      wake_o[0].valid = (|(gnt_p[0] & p0_alu_q)) && iss_uop_o[0].wr;
       wake_o[0].pd    = iss_uop_o[0].pd;
     end
     wake_o[1].valid = (|gnt_p[1]) && iss_uop_o[1].wr;
@@ -154,7 +148,37 @@ module issue_queue
     for (int i = 0; i < N; i++)      if (!valid_q[i]) idx1 = IDX_W'(i);
     for (int i = 0; i < N; i++)      used += CNT_W'(valid_q[i]);
   end
-  assign free_o = CNT_W'(N) - used;
+  // Room for dispatch, from a register. What is selected in this cycle only
+  // counts as gone in the one after the next.
+  logic [CNT_W-1:0] free_q;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) free_q <= CNT_W'(N);
+    else        free_q <= CNT_W'(N) - used - CNT_W'(disp_valid_i[0]) - CNT_W'(disp_valid_i[1]);
+  end
+  assign free_o = free_q;
+
+  // ---- port binding ----
+  // Branches and csr go to port 1, multiply and divide to port 0. An ALU
+  // instruction goes to the port its partner does not use, or else to the one
+  // with fewer instructions waiting (a cycle old).
+  logic [1:0] to_p1;
+  logic       p1_less_q;
+  always_comb begin
+    for (int s = 0; s < 2; s++)
+      to_p1[s] = (disp_uop_i[s].fu == FU_BR) || (disp_uop_i[s].fu == FU_CSR) ||
+                 ((disp_uop_i[s].fu == FU_ALU) && p1_less_q);
+    if (disp_valid_i[0] && (disp_uop_i[1].fu == FU_ALU) && !is_mem(disp_uop_i[0].fu))
+      to_p1[1] = !to_p1[0];
+  end
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) p1_less_q <= 1'b0;
+    else        p1_less_q <= $countones(valid_q & p1_q)
+                           < $countones(valid_q & ~p1_q & ~p2_q);
+  end
+
+  function automatic logic is_mem(fu_t f);
+    return (f == FU_LD) || (f == FU_ST);
+  endfunction
 
   // ---- entries ----
   always_ff @(posedge clk or negedge rst_n) begin
@@ -174,12 +198,22 @@ module issue_queue
     for (int i = 0; i < N; i++) begin
       if (disp_valid_i[0] && (idx0 == IDX_W'(i))) begin
         uop_q[i]  <= disp_uop_i[0];
+        p0_alu_q[i] <= (disp_uop_i[0].fu == FU_ALU) && !to_p1[0];
+        p0_mul_q[i] <= (disp_uop_i[0].fu == FU_MUL);
+        p0_div_q[i] <= (disp_uop_i[0].fu == FU_DIV);
+        p1_q[i]     <= to_p1[0];
+        p2_q[i]     <= is_mem(disp_uop_i[0].fu);
         mask_q[i] <= disp_mask_i[0];
         rdy1_q[i] <= disp_rdy1_i[0];
         rdy2_q[i] <= disp_rdy2_i[0];
         age_q[i]  <= valid_q;
       end else if (disp_valid_i[1] && (idx1 == IDX_W'(i))) begin
         uop_q[i]  <= disp_uop_i[1];
+        p0_alu_q[i] <= (disp_uop_i[1].fu == FU_ALU) && !to_p1[1];
+        p0_mul_q[i] <= (disp_uop_i[1].fu == FU_MUL);
+        p0_div_q[i] <= (disp_uop_i[1].fu == FU_DIV);
+        p1_q[i]     <= to_p1[1];
+        p2_q[i]     <= is_mem(disp_uop_i[1].fu);
         mask_q[i] <= disp_mask_i[1];
         rdy1_q[i] <= disp_rdy1_i[1];
         rdy2_q[i] <= disp_rdy2_i[1];

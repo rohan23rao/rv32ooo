@@ -100,11 +100,11 @@ module coverage
   // issue.3_per_cycle
   assign hit[26] = $countones(`CORE.iss_valid) == 3;
   // issue.alu_loses_slot_to_late_result
-  assign hit[27] = `CORE.late_slot && (|(`CORE.u_iq.req & `CORE.u_iq.is_alu));
+  assign hit[27] = `CORE.late_slot && (|(`CORE.u_iq.req & `CORE.u_iq.p0_alu_q));
   // issue.divide_waits_for_multiply_slot
-  assign hit[28] = (`EXEC.d_state_q == `EXEC.D_RUN) && `EXEC.div_done && `EXEC.x0_mul;
+  assign hit[28] = (`EXEC.d_state_q == `EXEC.D_RUN) && `EXEC.div_done && `EXEC.mul_book;
   // issue.divide_waits_for_divider
-  assign hit[29] = `CORE.div_busy && (|(`CORE.u_iq.req & `CORE.u_iq.is_div));
+  assign hit[29] = `CORE.div_busy && (|(`CORE.u_iq.req & `CORE.u_iq.p0_div_q));
   // commit.one
   assign hit[30] = `CORE.commit[0].valid && !`CORE.commit[1].valid;
   // commit.two

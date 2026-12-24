@@ -18,6 +18,17 @@ class Ent:
     def __init__(s, uid, fu, pd, wr, ps, mask, ckpt):
         s.uid, s.fu, s.pd, s.wr, s.ps, s.mask, s.ckpt = uid, fu, pd, wr, ps, mask, ckpt
         s.rdy = [False, False]
+        s.p1 = False
+
+
+def bind(slots, p1_less):
+    """Port of each new entry: see the port binding comment in the RTL."""
+    for s, e in enumerate(slots):
+        if e is None:
+            continue
+        e.p1 = e.fu in ("BR", "CSR") or (e.fu == "ALU" and p1_less)
+        if s == 1 and e.fu == "ALU" and slots[0] and slots[0].fu not in ("LD", "ST"):
+            e.p1 = not slots[0].p1
 
 
 def select(q, late, div_busy):
@@ -26,9 +37,9 @@ def select(q, late, div_busy):
 
     def first(cond):
         return next((e for e in ready if cond(e)), None)
-    p0 = first(lambda e: (e.fu == "ALU" and not late) or e.fu == "MUL"
+    p0 = first(lambda e: (e.fu == "ALU" and not e.p1 and not late) or e.fu == "MUL"
                or (e.fu == "DIV" and not div_busy))
-    p1 = first(lambda e: e.fu in ("ALU", "BR", "CSR") and e is not p0)
+    p1 = first(lambda e: e.p1)
     p2 = first(lambda e: e.fu in ("LD", "ST"))
     return [p0, p1, p2]
 
@@ -43,6 +54,7 @@ async def random_program(dut):
     loads, lates = [], []               # issued, waiting to broadcast
     active, resolving = [], []          # checkpoints in program order; branches issued
     full = empty = kills = triple = 0
+    room, p1_less = N, False            # both come from registers
     for cyc in range(30000):
         phase = (cyc // 300) % 3
         # ---- events of this cycle ----
@@ -74,11 +86,10 @@ async def random_program(dut):
 
         # ---- dispatch ----
         new = []
-        assert_free = N - len(q)
         if not wrong and not flush:
             want = rng.choice((0, 1, 2, 2)) if phase else rng.choice((0, 0, 0, 1))
             took_ckpt = False
-            for _ in range(min(want, assert_free)):
+            for _ in range(min(want, room)):
                 fu = rng.choice(("ALU", "ALU", "ALU", "BR", "MUL", "DIV", "LD", "ST"))
                 ids = [c for c in range(CKPTS) if c not in active]
                 if fu == "BR" and (not ids or took_ckpt):
@@ -101,6 +112,7 @@ async def random_program(dut):
                     used.add(pd)
                 new.append(e)
         slots = new if len(new) == 2 or not new or rng.random() < 0.5 else [None] + new
+        bind(slots, p1_less)
         dut.disp_valid_i.value = cat([int(e is not None) for e in slots], 1)
         fields = [pack(IQ_UOP, fu=FU[e.fu], imm=e.uid, wr=int(e.wr), pd=e.pd, ps1=e.ps[0],
                        ps2=e.ps[1], ckpt=e.ckpt) if e else 0 for e in slots]
@@ -111,7 +123,9 @@ async def random_program(dut):
         await settle()
 
         # ---- compare ----
-        assert u(dut.free_o) == N - len(q), f"cycle {cyc}: free"
+        assert u(dut.free_o) == room, f"cycle {cyc}: free"
+        room = N - len(q) - len(new)
+        p1_less = sum(e.p1 for e in q) < sum(not e.p1 and e.fu not in ("LD", "ST") for e in q)
         v = split(u(dut.iss_valid_o), 1, 3)
         up = [unpack(IQ_UOP, x) for x in split(u(dut.iss_uop_o), W, 3)]
         for p, e in enumerate(gnt):
