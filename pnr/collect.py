@@ -28,6 +28,11 @@ def run_report(name, stage):
     d = os.path.join(HERE, "out", name)
     base = os.path.join(d, "results/asap7/rv32_ooo/base")
     rep = os.path.join(d, "report")
+    # a stage's file stays until the stage has finished again
+    done = [f"{base}/{s}.odb" for s in ("1_synth", "2_floorplan", "3_place", "4_cts", "5_1_grt", stage)]
+    age = [os.path.getmtime(f) for f in done[:done.index(done[-1]) + 1]]
+    if age != sorted(age):
+        raise SystemExit(f"{name}: {stage} is older than what it is made from, the run has not got there yet")
     os.makedirs(rep, exist_ok=True)
     spef = os.path.join(base, stage + ".spef")
     env = {"PNR_ODB": f"{base}/{stage}.odb", "PNR_SDC": f"{base}/{stage}.sdc",
@@ -69,12 +74,9 @@ def read_paths(rep):
     return out
 
 
-def label_cells(name, stage, rep):
-    """{instance: block} for the cells of the finished layout"""
-    v = os.path.join(HERE, "out", name, "results/asap7/rv32_ooo/base", stage + ".v")
-    if not os.path.exists(v):
-        v = os.path.join(HERE, "out", name, "netlist.v")
-    cells = blocks.read(v)
+def label_cells(rep):
+    """{instance: block}, buffers the flow added included"""
+    cells = blocks.read(os.path.join(rep, "design.v"))
     lab = {c[1]: b for c, b in zip(cells, blocks.assign(cells))}
     return {n: "clock" if n.startswith(("clkbuf", "clkload", "delaybuf")) else b for n, b in lab.items()}
 
@@ -153,11 +155,11 @@ def main():
     a = ap.parse_args()
     rep = run_report(a.name, a.stage)
     paths = read_paths(rep)
-    lab = label_cells(a.name, a.stage, rep)
+    lab = label_cells(rep)
     m = flow_metrics(a.name)
     log = open(os.path.join(rep, "report.log")).read()
-    skew = re.search(r"([-\d.]+) setup skew", log)
-    lat = re.search(r"([-\d.]+) source latency", log)
+    lat = re.search(r"([-\d.]+) source latency.*?([-\d.]+) target latency", log, re.S)
+    lat = [float(x) for x in lat.groups()]
     reg = paths["reg"][0]
     strip = lambda p: {k: v for k, v in p.items() if k != "points"}
     pick = lambda *ks: next((m[k] for k in ks if k in m), None)
@@ -178,8 +180,8 @@ def main():
         "output_slack_ps": paths["outputs"][0]["slack_ps"],
         "hold_slack_ps": paths["hold"][0]["slack_ps"],
         "tns_ps": pick("finish__timing__setup__tns", "globalroute__timing__setup__tns"),
-        "clock_latency_ps": float(lat.group(1)) if lat else None,
-        "skew_ps_incl_uncertainty": float(skew.group(1)) if skew else None,
+        "clock_latency_ps": lat[0],
+        "skew_ps": round(lat[0] + lat[1], 1),
         "die_um2": pick("finish__design__die__area", "globalroute__design__die__area"),
         "core_um2": pick("finish__design__core__area", "globalroute__design__core__area"),
         "cell_area_um2": pick("finish__design__instance__area__stdcell", "globalroute__design__instance__area__stdcell"),

@@ -32,17 +32,12 @@ def areas():
 
 
 def read(path):
-    """[(cell type, instance, {pin: net})]"""
-    cells, cur = [], None
-    for ln in open(path):
-        m = re.match(r"\s+(\w+_ASAP7_75t_\w+)\s+(\\?\S+)\s+\($", ln)
-        if m:
-            cur = (m.group(1), m.group(2).lstrip("\\"), {})
-            cells.append(cur)
-            continue
-        m = re.match(r"\s+\.(\w+)\(\s*(\\?\S+?)\s*(?:\[(\d+)\])?\s*\),?$", ln)
-        if m and cur:
-            cur[2][m.group(1)] = m.group(2) + (f"[{m.group(3)}]" if m.group(3) else "")
+    """[(cell type, instance, {pin: net})], from yosys or from OpenROAD"""
+    cells = []
+    for m in re.finditer(r"(\w+_ASAP7_75t_\w+)\s+(\\\S+|\w+)\s*\((.*?)\);", open(path).read(), re.S):
+        pins = {p: re.sub(r"\s|\\", "", n)
+                for p, n in re.findall(r"\.(\w+)\s*\(\s*(\\\S+\s*(?:\[\d+\])?|[^()\s]+)\s*\)", m.group(3))}
+        cells.append((m.group(1), m.group(2).lstrip("\\"), pins))
     return cells
 
 

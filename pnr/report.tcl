@@ -14,6 +14,8 @@ if {$env(PNR_SPEF) ne ""} {
 set block [ord::get_db_block]
 set dbu [$block getDbUnitsPerMicron]
 
+write_verilog $env(PNR_OUT)/design.v
+
 # every placed cell: name, master, x, y, width, height in um
 set f [open $env(PNR_OUT)/cells.txt w]
 foreach i [$block getInsts] {

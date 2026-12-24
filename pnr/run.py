@@ -10,6 +10,7 @@ numbers under results/ from it. ORFS lives in /opt/orfs and runs through
 """
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 
@@ -30,6 +31,9 @@ def main():
     a = ap.parse_args()
     out = os.path.join(HERE, "out", a.name)
     os.makedirs(out, exist_ok=True)
+    if "floorplan" in a.targets:      # nothing of an earlier run may be left
+        for d in ("results", "logs", "reports", "objects", "report"):
+            shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     # constants need tie cells, one per pin so that none has a long wire
     net = os.path.join(out, "netlist.v")
     subprocess.run(["yosys", "-q", "-p", f"read_verilog {a.netlist}; "
