@@ -76,8 +76,8 @@ def main(netlist, lib, buf, max_fanout=16):
         if info is None:
             continue                     # black box: bus pins stay where they are
         for pin, net in PIN.findall(m.group(3)):
-            if pin in info["out"]:
-                continue
+            if pin in info["out"] or pin == "CLK":
+                continue                 # the clock tree is not made here
             n = norm(net)
             if not n or n[0].isdigit() or n in SKIP_NETS or "{" in n:
                 continue
