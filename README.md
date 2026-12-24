@@ -82,20 +82,21 @@ have the same enable and hang on the same gate. Five lines.
 
 **Result.** After the clock tree, with the same flow and target, the skew inside the
 divider went from 69 to 0 ps, the worst slack from -75 to -36 ps and
-the total negative slack from -4,526 to -1,671 ps. Routed, with extracted wires, v5 needs
-1.25 ns from register to register. The slowest path is now
+the total negative slack from -4,526 to -1,671 ps. Routed, the
+worst slack goes from -68 to -43 ps, 1.27 to 1.25 ns. That is 2%, inside the noise: once
+the divider is out of the way, the next path is not far behind. The slowest path is now
 an ALU result going around the bypass into the next add, the loop that should
 limit this core.
 
 **Cost.** None that I can measure: IPC is the same, and so are clock after
 synthesis and power within noise.
 
-**What went wrong on the way.** Three things, all in my own flow. My synthesis
-script picked cells that the ASAP7 router cannot reach side by side, and the first
-layout of v1 was stuck at 40,000 violations. It put data buffers on the gated
-clocks. And the ports did not know about the delay of the clock tree, so the tool
+**What went wrong on the way.** Three things, all in my own flow. The first
+layout of v1 was stuck at 40,000 violations, until I left out the small cells the
+platform warns about and gave it more room. My synthesis script put data buffers on
+the gated clocks. And the ports did not know about the delay of the clock tree, so the tool
 added 14,763 buffers to fix hold violations that did not exist; with the
-constraint fixed it needed 87. Details in [docs/layout.md](docs/layout.md).
+constraint fixed v1 needs none. Details in [docs/layout.md](docs/layout.md).
 
 ### v4: power
 

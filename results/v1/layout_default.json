@@ -1,0 +1,144 @@
+{
+ "name": "v1_default",
+ "stage": "6_final",
+ "corner": "asap7 tt, 0.70 V, 25 C",
+ "target_period_ps": 1700.0,
+ "reg_to_reg_slack_ps": 11.0,
+ "min_period_ps": 1688.4,
+ "output_slack_ps": 65.5,
+ "hold_slack_ps": 21.4,
+ "tns_ps": 0,
+ "clock_latency_ps": 264.52,
+ "skew_ps": 41.9,
+ "die_um2": 34278.7,
+ "core_um2": 32754.1,
+ "cell_area_um2": 15227.5,
+ "utilization": 0.464904,
+ "cells": {
+  "logic": 94572,
+  "timing and wire buffers": 3969,
+  "clock buffers": 1721
+ },
+ "wirelength_um": 749528,
+ "vias": 1355905,
+ "route_drc_errors": 0,
+ "antenna_violations": 0,
+ "power_mw": 24.215799999999998,
+ "power_groups_mw": {
+  "sequential": 11.7,
+  "combinational": 1.67,
+  "clock": 10.9
+ },
+ "ir_drop_mv": 1.6432,
+ "wirelength_by_driver_mm": {
+  "regfile": 180.3,
+  "execute": 113.2,
+  "issue": 94.0,
+  "frontend": 91.1,
+  "predictor": 72.5,
+  "rob": 57.4,
+  "rename": 55.4,
+  "lsu": 46.0,
+  "clock": 25.6,
+  "csr": 8.5,
+  "other": 7.3
+ },
+ "worst_path": {
+  "slack_ps": 11.0,
+  "start": "u_exec.u_div.done_q_$_DFFE_PN0P__Q/QN",
+  "end": "u_iq.rdy1_q_$_DFF_P__Q_3/D",
+  "gates_ps": 1390.2,
+  "wires_ps": 77.0,
+  "cells": 33
+ },
+ "before_layout": {
+  "worst": {
+   "slack_ps": -168.5,
+   "start": "u_rob.head_q_$_DFF_PN0__Q_4/QN",
+   "end": "u_csr.minstret_q_$_DFF_PN0__Q/D",
+   "min_period_ps": 1877.3
+  },
+  "path_that_is_worst_after_layout": {
+   "slack_ps": 400.9,
+   "start": "u_exec.u_div.done_q_$_DFFE_PN0P__Q/QN",
+   "end": "u_iq.rdy1_q_$_DFF_P__Q_3/D",
+   "min_period_ps": 1278.0
+  }
+ },
+ "worst_path_into": {
+  "u_frontend": {
+   "slack_ps": 15.9,
+   "start": "u_frontend.u_fetch.u_fb.rd_q_$_DFF_PN0__Q/QN",
+   "end": "u_frontend.u_bpred.tgt_q[60]_$_DFFE_PP__Q/D",
+   "gates_ps": 1388.1,
+   "wires_ps": 115.1,
+   "cells": 38
+  },
+  "u_rename": {
+   "slack_ps": 17.4,
+   "start": "u_exec.x_uop_q_$_DFF_P__Q_73/Q",
+   "end": "u_rename.u_busy.busy_q_$_DFF_PN0__Q_45/D",
+   "gates_ps": 1461.1,
+   "wires_ps": 29.6,
+   "cells": 44
+  },
+  "u_iq": {
+   "slack_ps": 11.0,
+   "start": "u_exec.u_div.done_q_$_DFFE_PN0P__Q/QN",
+   "end": "u_iq.rdy1_q_$_DFF_P__Q_3/D",
+   "gates_ps": 1390.2,
+   "wires_ps": 77.0,
+   "cells": 33
+  },
+  "u_exec.u_rf": {
+   "slack_ps": 162.7,
+   "start": "u_exec.x_a_q_$_DFF_P__Q_31/Q",
+   "end": "u_exec.u_rf.mem_q[22]_$_DFFE_PP__Q_30/D",
+   "gates_ps": 1301.0,
+   "wires_ps": 49.5,
+   "cells": 40
+  },
+  "u_exec": {
+   "slack_ps": 100.5,
+   "start": "u_exec.x_b_q_$_DFF_P__Q_2/Q",
+   "end": "u_exec.x_b_q_$_DFF_P__Q_94/D",
+   "gates_ps": 1338.0,
+   "wires_ps": 60.5,
+   "cells": 39
+  },
+  "u_lsu": {
+   "slack_ps": 33.5,
+   "start": "u_exec.x_uop_q_$_DFF_P__Q_73/Q",
+   "end": "u_lsu.l_pd_q[6]_$_DFFE_PP__Q_1/D",
+   "gates_ps": 1441.9,
+   "wires_ps": 37.0,
+   "cells": 42
+  },
+  "u_rob": {
+   "slack_ps": 46.7,
+   "start": "u_exec.x_uop_q_$_DFF_P__Q_73/Q",
+   "end": "u_rob.ent_q[4]_$_DFFE_PP__Q_15/D",
+   "gates_ps": 1435.5,
+   "wires_ps": 30.9,
+   "cells": 43
+  },
+  "u_csr": {
+   "slack_ps": 24.4,
+   "start": "u_exec.x_uop_q_$_DFF_P__Q_73/Q",
+   "end": "u_csr.hpm_q[0]_$_DFF_PN0__Q/D",
+   "gates_ps": 1473.5,
+   "wires_ps": 14.4,
+   "cells": 40
+  },
+  "outputs": {
+   "slack_ps": 65.5,
+   "start": "u_frontend.u_fetch.u_fb.rd_q_$_DFF_PN0__Q/QN",
+   "end": "ic_kill_o",
+   "gates_ps": 1324.4,
+   "wires_ps": 57.6,
+   "cells": 38
+  }
+ },
+ "routing_demand_percent": 24.41,
+ "overflow": 0
+}

@@ -19,14 +19,14 @@ its neighbours belong to, starting from the flops, which keep theirs.
 | | |
 |---|---|
 | library | ASAP7 7.5-track RVT, typical, 0.70 V, 25 C |
-| core | 171 x 171 um square, 45% full before buffers and clock tree |
+| core | 171 x 171 um for v5, 181 x 181 for v1, 45% full before buffers and clock tree |
 | layers | M2 to M7 for signals |
 | clock uncertainty | 5% of the period plus 5 ps on setup, 10 ps on hold |
 | timing | after detailed routing, extracted wires (OpenRCX), real clock tree |
-| period asked for | 1,200 ps for v4 and v5 |
+| period asked for | 1,700 ps for v1, 1,200 ps for v4 and v5 |
 
-The router needs cells it can get at. The netlists here are synthesized with
-`--routable`, which leaves out the smallest cells, so their clock and area are not the
+The platform excludes some small cells because they are hard to route. The netlists here are synthesized with
+`--routable`, which leaves them out too, so their clock and area are not the
 ones in [results.md](results.md). In `rob` the difference was 3% in clock and 13% in
 area.
 
@@ -37,35 +37,40 @@ area.
 
 ## Results
 
-|  | v4, default | v5, blocks | v5, default |
-|---|---|---|---|
-| how far | global route | routed, extracted | routed, extracted |
-| clock before layout, register to register, ns | 1.29 | 1.30 | 1.30 |
-| clock after layout, register to register, ns | 1.28 | 1.34 | 1.25 |
-| period asked for, ns | 1.20 | 1.20 | 1.20 |
-| setup slack, register to register, ps | -75 | -135 | -43 |
-| setup slack to the outputs, ps | 28 | 16 | 34 |
-| TNS, ps | -3,497 | -49,684 | -1,960 |
-| worst hold slack, ps | 11.9 | -11.5 | 2.0 |
-| clock skew, ps | 181 | 205 | 172 |
-| utilization, % | 49.5 | 49.8 | 49.6 |
-| cell area, um2 | 14,439 | 14,514 | 14,466 |
-| wire length, mm | 850 | 760 | 703 |
-| routing demand, % of tracks | 25.7 | 27.7 | 25.8 |
-| global routing overflow | 0 | 0 | 0 |
-| router DRC errors left | not run | 0 | 0 |
-| hold buffers | 0 | 19 | 87 |
-| clock buffers | 3,539 | 3,511 | 3,540 |
-| power, mW | not run | 10.3 | 10.0 |
-| worst IR drop, mV | not run | 2.1 | 1.6 |
+|  | v1, default | v4, default | v5, blocks | v5, default |
+|---|---|---|---|---|
+| how far | routed, extracted | routed, extracted | routed, extracted | routed, extracted |
+| clock before layout, register to register, ns | 1.88 | 1.29 | 1.30 | 1.30 |
+| clock after layout, register to register, ns | 1.69 | 1.27 | 1.34 | 1.25 |
+| period asked for, ns | 1.70 | 1.20 | 1.20 | 1.20 |
+| setup slack, register to register, ps | 11 | -68 | -135 | -43 |
+| setup slack to the outputs, ps | 66 | 53 | 16 | 34 |
+| TNS, ps | 0 | -2,556 | -49,684 | -1,960 |
+| worst hold slack, ps | 21.4 | 10.0 | -11.5 | 2.0 |
+| clock skew, ps | 42 | 182 | 205 | 172 |
+| utilization, % | 46.5 | 49.5 | 49.8 | 49.6 |
+| cell area, um2 | 15,228 | 14,439 | 14,514 | 14,466 |
+| wire length, mm | 750 | 699 | 760 | 703 |
+| routing demand, % of tracks | 24.4 | 25.7 | 27.7 | 25.8 |
+| global routing overflow | 0 | 0 | 0 | 0 |
+| router DRC errors left | 0 | 0 | 0 | 0 |
+| hold buffers | 0 | 0 | 19 | 87 |
+| clock buffers | 1,721 | 3,539 | 3,511 | 3,540 |
+| power, mW | 24.2 | 9.7 | 10.3 | 10.0 |
+| worst IR drop, mV | 1.6 | 2.4 | 2.1 | 1.6 |
 
 "Clock" is the period at which the slowest path between two registers just fits. Paths
 to the pins are listed on their own, since they depend on what I assumed about the
 caches.
 
 Cells: 78,709 gates and flops, 3,540 clock buffers, 3,650 buffers for wires and timing.
-Every layout asks for a period it does not reach, on purpose, so the tool keeps working on
-the slowest paths. None of them is a finished block with positive slack.
+v1 meets the 1.70 ns it was asked for, setup and hold. v4 and v5 were asked for 1.20 ns,
+which they do not reach, so that the tool keeps working on the slowest paths. They are
+measurements of what is possible, not finished blocks.
+
+From v1 to v5 the clock after layout goes from 1.69 to 1.25 ns, 26% shorter. Synthesis said
+27%. The clock gates of v4 show twice: the tool's power goes from 24.2 to 9.7 mW,
+at a shorter period, and the skew from 42 to 182 ps.
 
 The power here is the tool's own estimate with its default switching activity, not a
 program, so it only compares layouts with each other. It does show the clock tree, which
@@ -73,6 +78,11 @@ the numbers in [results.md](results.md) leave out: the clock is 4.6 of 10.0 mW i
 
 IR drop is the flow's static analysis with ideal supplies at the top of the grid.
 Timing is at the typical corner only. No antenna violations were reported.
+
+![layout of v1](img/layout_v1.png)
+
+v1, for comparison. The slowest path is a divide that finishes and wakes the queue, through
+select, in one cycle. v2 books the result a cycle ahead.
 
 ## Two floorplans
 
@@ -127,9 +137,9 @@ have gone after predecode next. The layout says the bypass.
 ## The finding that went back into the RTL
 
 The slowest path in the layout of v4 went from the quotient register of the
-divider through the subtraction into the remainder register: 1,053 ps of gates
-and 3 ps of wires, in a period of 1,200 ps with 65 ps of uncertainty. It should have
-fit. It missed by 75 ps because of when the two clocks arrive:
+divider through the subtraction into the remainder register: 1,048 ps of gates
+and 6 ps of wires, in a period of 1,200 ps with 65 ps of uncertainty. It should have
+fit. It missed by 68 ps because of when the two clocks arrive:
 
 | clock arrival after the clock tree, ps | v4 | v5 |
 |---|---|---|
@@ -148,14 +158,18 @@ In v5 the remainder is cleared by masking its input:
     if (start_i || run_q)
       rem_q <= (diff[32] ? shifted[31:0] : diff[31:0]) & {32{!start_i}};
 
-| after the clock tree, same flow and target | v4 | v5 |
+| same flow and target | v4 | v5 |
 |---|---|---|
-| worst slack, ps | -75 | -36 |
-| total negative slack, ps | -4,526 | -1,671 |
-| slowest path | inside the divider | ALU result through the bypass into the next add |
+| worst slack after the clock tree, ps | -75 | -36 |
+| total negative slack after the clock tree, ps | -4,526 | -1,671 |
+| worst slack, routed, ps | -68 | -43 |
+| total negative slack, routed, ps | -2,556 | -1,960 |
+| clock, routed, ns | 1.27 | 1.25 |
+| slowest path, routed | inside the divider | ALU result through the bypass into the next add |
 
-The period that follows from the slack improves by 3%, which alone would be within the
-noise. The skew is not noise: it has a cause, and it is gone.
+The clock gains 2%, which is inside the noise, and I would not claim it. The next path was
+right behind. What the change did is remove one path that was slow for no good reason:
+the skew had a cause, and it is gone.
 
 Across the core, gated flops see the clock about 35 ps later than the 1,300 that are
 not gated. That is the price of v4 which the synthesis numbers did not show. What is
@@ -163,19 +177,20 @@ left are paths from late to early flops in the queues.
 
 ## What went wrong on the way
 
-**Cells the router cannot reach.** The first layout of v1 went from 86,000
+**A layout that did not route.** The first layout of v1 went from 86,000
 violations to 43,000 in one pass, and was still at 40,000 after the next. 80,618 of
 its 102,698 cells were of a kind the platform excludes: small ones, with pins too
 close together to route when they stand side by side. My synthesis scripts came
-from a project that never went to layout and did not know about them. I also
-lowered the utilization from 55% to 45%. A test with only the ROB routed clean
-with the right cells.
+from a project that never went to layout and did not know about them. I left
+those cells out and lowered the utilization from 55% to 45%, and v1 went to zero in eight
+passes. I changed both at once, so I cannot say how much each did. On the ROB alone the
+old cells got down to one violation, so they are only a problem in something bigger.
 
-**Hold buffers for nothing.** The same layout had 14,763 hold buffers, one
+**Hold buffers for nothing.** That first layout of v1 had 14,763 hold buffers, one
 cell in eight. After the clock tree is built, a register launches a tree's
 delay later, but the pins still assumed a clock without delay, and the hold
 uncertainty stood in for a skew that was by then real. With the pins moved by the
-same delay (`--io-latency`) and 10 ps of uncertainty, v5 needs 87.
+same delay (`--io-latency`) and 10 ps of uncertainty, v1 needs none and v5 87.
 
 **Data buffers on the gated clock.** My synthesis script splits nets with more
 than 16 loads, because abc misses those a register drives. It also split the

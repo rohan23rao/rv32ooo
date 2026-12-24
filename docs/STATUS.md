@@ -8,8 +8,8 @@
   random programs on each, coverage, mutations, IPC, synthesis, power. All green. Spike
   compares every retired instruction in every run.
 - Free list, rename and the address compare proved on small configurations.
-- Layout of the core without caches, routed without violations: v5 with two floorplans,
-  and v4 as far as global routing.
+- Layout of the core without caches, routed without violations: v1, v4, and v5 with
+  two floorplans. v1 meets its target of 1.70 ns.
 - README, results, layout, microarchitecture, recovery, verification.
 
 ## Not done, and why
@@ -18,7 +18,7 @@
 - Caches in the layout: there are no SRAM macros for ASAP7 in the flow. The core was laid
   out without them.
 - Slow corner after layout: typical corner only. Synthesis has both.
-- Positive slack: the layouts ask for more than they reach. At 1.25 ns v5 would close
+- Positive slack for v4 and v5: they were asked for 1.20 ns and do not reach it. At 1.25 ns v5 would close
   between registers.
 - Equivalence of netlist and RTL: replayed on four programs, not proved.
 - The bring-up was not seven separate green steps. I wrote the whole core and brought it
