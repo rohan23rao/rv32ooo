@@ -269,10 +269,17 @@ class Gen:
         load = f"lw {c}, {off - off % 4}({base})"
         k = r.randrange(3)
         if k == 0:
+            n = r.randint(3, 7)
+            if r.random() < 0.5:
+                # the load misses: the second line takes the first one's place
+                self.emit(f"lw {c}, 128(s11)")
+                self.emit(f"lw {c}, 128(s0)")
+                load = f"lw {c}, 128(s11)"
+                n = r.randint(1, 5)
             self.emit(f"{r.choice(DIVS)} {d}, {self.src()}, {self.src()}")
             if r.random() < 0.7:
                 self.emit(load)
-            for _ in range(r.randint(3, 7)):
+            for _ in range(n):
                 self.emit(f"{r.choice(MULS)} {c}, {c}, {r.choice(self.regs)}")
         else:
             l = self.new()
