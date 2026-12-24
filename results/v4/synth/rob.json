@@ -1,0 +1,41 @@
+{
+  "top": "rob",
+  "pdk": "asap7",
+  "corner": "tt",
+  "target_ps": 250.0,
+  "sram": "blackbox",
+  "flattened": true,
+  "abc_effort": "high",
+  "clock_gate": 4,
+  "cells": 8655,
+  "flops": 1755,
+  "area_um2": 1162.79874,
+  "fanout_buffers": 122,
+  "sram_clk_to_q_ps": 200,
+  "sram_setup_ps": 50,
+  "min_period_ns": 1.0479,
+  "critical_path": {
+    "start": "br_i[94]",
+    "end": "exc_x_q_$_DFF_PN0__Q_2",
+    "levels": 21,
+    "blocks": {}
+  },
+  "fmax_mhz": 954.3,
+  "worst_stage_ns": 0.0677,
+  "worst_stage_fanout": 6,
+  "yosys_seconds": 17.7,
+  "liberty": "asap7_rvt_tt.lib",
+  "outdir": "syn/out/rob.asap7.tt",
+  "tried": [
+    {
+      "target_ps": 250.0,
+      "critical_path_ns": 1.0479,
+      "cells": 8655,
+      "area_um2": 1162.79874
+    }
+  ],
+  "corners": {
+    "tt": 1.0479,
+    "ss": 1.5821
+  }
+}

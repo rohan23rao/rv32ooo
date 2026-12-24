@@ -1,0 +1,41 @@
+{
+  "top": "ooo_core",
+  "pdk": "asap7",
+  "corner": "tt",
+  "target_ps": 250.0,
+  "sram": "blackbox",
+  "flattened": true,
+  "abc_effort": "high",
+  "clock_gate": 4,
+  "cells": 84180,
+  "flops": 16082,
+  "area_um2": 11525.1984,
+  "fanout_buffers": 954,
+  "sram_clk_to_q_ps": 200,
+  "sram_setup_ps": 50,
+  "min_period_ns": 1.8535,
+  "critical_path": {
+    "start": "u_exec.x_a_q_$_DFF_P__Q_63",
+    "end": "dc_req_addr_o[31]",
+    "levels": 32,
+    "blocks": {}
+  },
+  "fmax_mhz": 539.5,
+  "worst_stage_ns": 0.0666,
+  "worst_stage_fanout": 3,
+  "yosys_seconds": 228.0,
+  "liberty": "asap7_rvt_tt.lib",
+  "outdir": "syn/out/ooo_core.asap7.tt",
+  "tried": [
+    {
+      "target_ps": 250.0,
+      "critical_path_ns": 1.8535,
+      "cells": 84180,
+      "area_um2": 11525.1984
+    }
+  ],
+  "corners": {
+    "tt": 1.8535,
+    "ss": 2.7947
+  }
+}

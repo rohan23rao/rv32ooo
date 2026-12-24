@@ -1,0 +1,418 @@
+{
+ "corner": "asap7 tt, 0.70 V, 25 C",
+ "period_ns": 1.145,
+ "programs": {
+  "dhrystone": {
+   "replay": "348243 cycles compared, 0 differ",
+   "cycles": 329273,
+   "ipc": 0.8444,
+   "groups_mw": {
+    "sequential": {
+     "internal": 3.53434,
+     "switching": 0.08992,
+     "leakage": 0.00768,
+     "total": 3.63193
+    },
+    "combinational": {
+     "internal": 0.51566,
+     "switching": 0.9783,
+     "leakage": 0.00453,
+     "total": 1.49849
+    },
+    "clock": {
+     "internal": 0.16112,
+     "switching": 0.21764,
+     "leakage": 0.00012,
+     "total": 0.37888
+    },
+    "macro": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "pad": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "total": {
+     "internal": 4.21115,
+     "switching": 1.28587,
+     "leakage": 0.01233,
+     "total": 5.50934
+    }
+   },
+   "blocks_mw": {
+    "frontend": {
+     "flops": 0.7248,
+     "clock_gates": 0.1063,
+     "gates": 0.3421
+    },
+    "execute": {
+     "flops": 0.4495,
+     "clock_gates": 0.0688,
+     "gates": 0.1245
+    },
+    "issue": {
+     "flops": 0.6719,
+     "clock_gates": 0.0511,
+     "gates": 0.3293
+    },
+    "dcache": {
+     "flops": 0.1951,
+     "clock_gates": 0.007,
+     "gates": 0.0329
+    },
+    "csr": {
+     "flops": 0.0734,
+     "clock_gates": 0.0075,
+     "gates": 0.0067
+    },
+    "lsu": {
+     "flops": 0.3466,
+     "clock_gates": 0.0253,
+     "gates": 0.1165
+    },
+    "icache": {
+     "flops": 0.0288,
+     "clock_gates": 0.0003,
+     "gates": 0.0138
+    },
+    "rob": {
+     "flops": 0.2441,
+     "clock_gates": 0.0224,
+     "gates": 0.1914
+    },
+    "rename": {
+     "flops": 0.2125,
+     "clock_gates": 0.0465,
+     "gates": 0.188
+    },
+    "predictor": {
+     "flops": 0.6195,
+     "clock_gates": 0.0242,
+     "gates": 0.0758
+    },
+    "regfile": {
+     "flops": 0.0671,
+     "clock_gates": 0.0195,
+     "gates": 0.0777
+    }
+   },
+   "annotated_percent": 99.95,
+   "power_mw": 5.509,
+   "energy_per_instruction_pj": 7.471
+  },
+  "coremark": {
+   "replay": "338658 cycles compared, 0 differ",
+   "cycles": 322247,
+   "ipc": 0.9723,
+   "groups_mw": {
+    "sequential": {
+     "internal": 3.84007,
+     "switching": 0.1092,
+     "leakage": 0.00768,
+     "total": 3.95695
+    },
+    "combinational": {
+     "internal": 0.60588,
+     "switching": 1.14684,
+     "leakage": 0.00453,
+     "total": 1.75724
+    },
+    "clock": {
+     "internal": 0.16575,
+     "switching": 0.26019,
+     "leakage": 0.00012,
+     "total": 0.42607
+    },
+    "macro": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "pad": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "total": {
+     "internal": 4.6117,
+     "switching": 1.51621,
+     "leakage": 0.01233,
+     "total": 6.14025
+    }
+   },
+   "blocks_mw": {
+    "frontend": {
+     "flops": 0.8458,
+     "clock_gates": 0.1266,
+     "gates": 0.3635
+    },
+    "execute": {
+     "flops": 0.5367,
+     "clock_gates": 0.0814,
+     "gates": 0.193
+    },
+    "issue": {
+     "flops": 0.7429,
+     "clock_gates": 0.0605,
+     "gates": 0.4004
+    },
+    "csr": {
+     "flops": 0.0757,
+     "clock_gates": 0.0077,
+     "gates": 0.0101
+    },
+    "dcache": {
+     "flops": 0.1806,
+     "clock_gates": 0.0048,
+     "gates": 0.018
+    },
+    "icache": {
+     "flops": 0.0334,
+     "clock_gates": 0.0004,
+     "gates": 0.0185
+    },
+    "rename": {
+     "flops": 0.2395,
+     "clock_gates": 0.0506,
+     "gates": 0.2394
+    },
+    "rob": {
+     "flops": 0.2709,
+     "clock_gates": 0.025,
+     "gates": 0.2185
+    },
+    "lsu": {
+     "flops": 0.3368,
+     "clock_gates": 0.0247,
+     "gates": 0.084
+    },
+    "predictor": {
+     "flops": 0.5938,
+     "clock_gates": 0.0239,
+     "gates": 0.0842
+    },
+    "regfile": {
+     "flops": 0.1014,
+     "clock_gates": 0.0204,
+     "gates": 0.1277
+    }
+   },
+   "annotated_percent": 99.95,
+   "power_mw": 6.14,
+   "energy_per_instruction_pj": 7.231
+  },
+  "matmul": {
+   "replay": "124140 cycles compared, 0 differ",
+   "cycles": 117936,
+   "ipc": 1.555,
+   "groups_mw": {
+    "sequential": {
+     "internal": 4.94336,
+     "switching": 0.16648,
+     "leakage": 0.00768,
+     "total": 5.11751
+    },
+    "combinational": {
+     "internal": 0.91048,
+     "switching": 1.72655,
+     "leakage": 0.00451,
+     "total": 2.64155
+    },
+    "clock": {
+     "internal": 0.17908,
+     "switching": 0.37027,
+     "leakage": 0.00012,
+     "total": 0.54947
+    },
+    "macro": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "pad": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "total": {
+     "internal": 6.03301,
+     "switching": 2.26329,
+     "leakage": 0.01232,
+     "total": 8.30861
+    }
+   },
+   "blocks_mw": {
+    "frontend": {
+     "flops": 1.2336,
+     "clock_gates": 0.1641,
+     "gates": 0.5994
+    },
+    "execute": {
+     "flops": 0.8141,
+     "clock_gates": 0.124,
+     "gates": 0.2394
+    },
+    "issue": {
+     "flops": 0.9718,
+     "clock_gates": 0.0785,
+     "gates": 0.6511
+    },
+    "dcache": {
+     "flops": 0.1961,
+     "clock_gates": 0.0074,
+     "gates": 0.0363
+    },
+    "csr": {
+     "flops": 0.0904,
+     "clock_gates": 0.0097,
+     "gates": 0.0136
+    },
+    "lsu": {
+     "flops": 0.3874,
+     "clock_gates": 0.0316,
+     "gates": 0.117
+    },
+    "rename": {
+     "flops": 0.2771,
+     "clock_gates": 0.0543,
+     "gates": 0.3589
+    },
+    "icache": {
+     "flops": 0.0417,
+     "clock_gates": 0.0003,
+     "gates": 0.0217
+    },
+    "rob": {
+     "flops": 0.3408,
+     "clock_gates": 0.0309,
+     "gates": 0.311
+    },
+    "predictor": {
+     "flops": 0.6404,
+     "clock_gates": 0.0257,
+     "gates": 0.131
+    },
+    "regfile": {
+     "flops": 0.1261,
+     "clock_gates": 0.023,
+     "gates": 0.1621
+    }
+   },
+   "annotated_percent": 99.95,
+   "power_mw": 8.309,
+   "energy_per_instruction_pj": 6.118
+  },
+  "branchy": {
+   "replay": "141664 cycles compared, 0 differ",
+   "cycles": 141406,
+   "ipc": 0.7921,
+   "groups_mw": {
+    "sequential": {
+     "internal": 4.44861,
+     "switching": 0.15781,
+     "leakage": 0.00772,
+     "total": 4.61414
+    },
+    "combinational": {
+     "internal": 0.8653,
+     "switching": 1.54893,
+     "leakage": 0.00461,
+     "total": 2.41885
+    },
+    "clock": {
+     "internal": 0.16544,
+     "switching": 0.29089,
+     "leakage": 0.00012,
+     "total": 0.45646
+    },
+    "macro": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "pad": {
+     "internal": 0.0,
+     "switching": 0.0,
+     "leakage": 0.0,
+     "total": 0.0
+    },
+    "total": {
+     "internal": 5.47931,
+     "switching": 1.99764,
+     "leakage": 0.01245,
+     "total": 7.4894
+    }
+   },
+   "blocks_mw": {
+    "frontend": {
+     "flops": 1.1654,
+     "clock_gates": 0.1566,
+     "gates": 0.5312
+    },
+    "execute": {
+     "flops": 0.6329,
+     "clock_gates": 0.0797,
+     "gates": 0.3855
+    },
+    "issue": {
+     "flops": 0.8836,
+     "clock_gates": 0.0666,
+     "gates": 0.5056
+    },
+    "csr": {
+     "flops": 0.078,
+     "clock_gates": 0.008,
+     "gates": 0.0135
+    },
+    "rename": {
+     "flops": 0.269,
+     "clock_gates": 0.0552,
+     "gates": 0.2815
+    },
+    "icache": {
+     "flops": 0.0401,
+     "clock_gates": 0.0003,
+     "gates": 0.0184
+    },
+    "rob": {
+     "flops": 0.2843,
+     "clock_gates": 0.0272,
+     "gates": 0.2342
+    },
+    "lsu": {
+     "flops": 0.2832,
+     "clock_gates": 0.0183,
+     "gates": 0.0233
+    },
+    "dcache": {
+     "flops": 0.1608,
+     "clock_gates": 0.001,
+     "gates": 0.0001
+    },
+    "predictor": {
+     "flops": 0.5932,
+     "clock_gates": 0.0234,
+     "gates": 0.1221
+    },
+    "regfile": {
+     "flops": 0.2252,
+     "clock_gates": 0.0203,
+     "gates": 0.3035
+    }
+   },
+   "annotated_percent": 99.95,
+   "power_mw": 7.489,
+   "energy_per_instruction_pj": 10.826
+  }
+ }
+}

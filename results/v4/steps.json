@@ -1,0 +1,54 @@
+{
+ "steps": [
+  {
+   "step": "v3, no gates",
+   "period_ns": 1.1509,
+   "cells": 106720,
+   "area_um2": 13238.2,
+   "pj": {
+    "matmul": 16.027,
+    "branchy": 31.418
+   }
+  },
+  {
+   "step": "v3 RTL, clock gates for enables already there",
+   "period_ns": 1.1147,
+   "cells": 87734,
+   "area_um2": 11913.2,
+   "pj": {
+    "matmul": 7.23,
+    "branchy": 14.207
+   }
+  },
+  {
+   "step": "v4: enables added in the RTL",
+   "period_ns": 1.145,
+   "cells": 87199,
+   "area_um2": 11905.6,
+   "pj": {
+    "matmul": 6.118,
+    "branchy": 10.826
+   }
+  },
+  {
+   "step": "tried on v4: no tag compare in ready or empty entries",
+   "period_ns": 1.1104,
+   "cells": 87648,
+   "area_um2": 11949.4,
+   "pj": {
+    "matmul": 6.095,
+    "branchy": 10.827
+   }
+  },
+  {
+   "step": "tried on v4: gates for groups of 2 flops, not 4",
+   "period_ns": 1.1592,
+   "cells": 86160,
+   "area_um2": 11928.8,
+   "pj": {
+    "matmul": 5.747,
+    "branchy": 10.158
+   }
+  }
+ ]
+}
