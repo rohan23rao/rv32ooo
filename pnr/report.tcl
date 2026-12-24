@@ -32,14 +32,13 @@ foreach a [list [$block getDieArea] [$block getCoreArea]] {
 close $f
 
 # every signal net: routed length, or half perimeter if there is no wire yet
+set routed [expr {$env(PNR_SPEF) ne ""}]
+if {$routed} { report_wire_length -net * -detailed_route -file $env(PNR_OUT)/wires.csv }
 set f [open $env(PNR_OUT)/nets.txt w]
 foreach n [$block getNets] {
   if {[$n getSigType] in {POWER GROUND}} { continue }
-  set w [$n getWire]
-  if {$w ne "NULL"} { set l [$w getLength] } else {
-    set b [$n getTermBBox]
-    set l [expr {[$b xMax] - [$b xMin] + [$b yMax] - [$b yMin]}]
-  }
+  set b [$n getTermBBox]
+  set l [expr {[$b xMax] - [$b xMin] + [$b yMax] - [$b yMin]}]
   set d [$n getFirstOutput]
   puts $f "[$n getName] [$n getSigType] [expr {$l / double($dbu)}] [expr {$d eq "NULL" ? "-" : [[$d getInst] getName]}]"
 }

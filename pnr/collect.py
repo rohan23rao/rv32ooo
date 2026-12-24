@@ -13,6 +13,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 
 import blocks
@@ -28,6 +29,7 @@ def run_report(name, stage):
     d = os.path.join(HERE, "out", name)
     base = os.path.join(d, "results/asap7/rv32_ooo/base")
     rep = os.path.join(d, "report")
+    shutil.rmtree(rep, ignore_errors=True)
     # a stage's file stays until the stage has finished again
     done = [f"{base}/{s}.odb" for s in ("1_synth", "2_floorplan", "3_place", "4_cts", "5_1_grt", stage)]
     age = [os.path.getmtime(f) for f in done[:done.index(done[-1]) + 1]]
@@ -82,11 +84,16 @@ def label_cells(rep):
             for n, b in lab.items()}
 
 
-def hpwl_by_block(rep, lab):
+def wires_by_block(rep, lab):
+    """mm of wire per block that drives it: routed, or half perimeter before that"""
+    routed = {}
+    csv = os.path.join(rep, "wires.csv")
+    if os.path.exists(csv):
+        routed = {w[1].replace("\\", ""): float(w[2]) for w in map(str.split, open(csv)) if w[0] == "drt:"}
     tot = collections.Counter()
     for ln in open(os.path.join(rep, "nets.txt")):
         n, sig, length, drv = ln.replace("\\", "").split()
-        tot["clock" if sig == "CLOCK" else lab.get(drv, "other")] += float(length)
+        tot["clock" if sig == "CLOCK" else lab.get(drv, "other")] += routed.get(n, 0) if routed else float(length)
     return {k: round(v / 1000, 1) for k, v in tot.most_common()}
 
 
@@ -155,6 +162,14 @@ def before_layout(name, period, reg):
     return {"worst": out["WORST"], "path_that_is_worst_after_layout": out.get("SAME")}
 
 
+def power_groups(name):
+    """The flow's own power report: the tool's default activity, not a program."""
+    t = open(os.path.join(HERE, "out", name, "reports/asap7/rv32_ooo/base/6_finish.rpt")).read()
+    t = t[t.index("finish report_power"):]
+    return {g.lower(): round(float(v) * 1000, 3)
+            for g, v in re.findall(r"^(Sequential|Combinational|Clock)\s+\S+\s+\S+\s+\S+\s+(\S+)", t, re.M)}
+
+
 def flow_metrics(name):
     """What the flow itself logged, last stage wins."""
     m = {}
@@ -211,8 +226,9 @@ def main():
         "route_drc_errors": pick("detailedroute__route__drc_errors"),
         "antenna_violations": pick("detailedroute__antenna__violating__nets"),
         "power_mw": m["finish__power__total"] * 1000 if "finish__power__total" in m else None,
-        "ir_drop": {k: v for k, v in m.items() if "design_powergrid" in k and "worst" in k},
-        "wirelength_by_driver_mm": hpwl_by_block(rep, lab),
+        "power_groups_mw": power_groups(a.name) if a.stage == "6_final" else None,
+        "ir_drop_mv": max((v * 1000 for k, v in m.items() if "powergrid__drop__worst" in k), default=None),
+        "wirelength_by_driver_mm": wires_by_block(rep, lab),
         "worst_path": strip(reg),
         "before_layout": before_layout(a.name, a.period, reg),
         "worst_path_into": {k.rstrip("."): strip(v[0]) for k, v in paths.items() if k not in ("reg", "hold")},

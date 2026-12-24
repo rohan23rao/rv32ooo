@@ -428,7 +428,7 @@ def main():
             raise SystemExit(
                 f"No Liberty for {args.pdk}/{args.corner}.\n"
                 f"Looked for: {pdk['lib'].format(corner=args.corner)}\n"
-                f"Run `make -C syn pdk-{args.pdk}` to fetch and build "
+                f"Run `syn/fetch_pdk.sh {args.pdk}` to fetch and build "
                 f"it, or set {args.pdk.upper()}_LIB.")
         lib = hits[0]
     if not os.path.exists(lib):
