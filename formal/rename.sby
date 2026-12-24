@@ -1,0 +1,35 @@
+# 36 physical registers (4 to give out), 4 instructions in flight, 2
+# checkpoints. Proved by induction, so for any number of cycles.
+# The induction step takes about 40 minutes. bmc only looks at the first cycles
+# from reset and is for run_formal.py --mutants.
+[tasks]
+prove
+cover
+bmc
+
+[options]
+prove: mode prove
+prove: depth 1
+cover: mode cover
+cover: depth 14
+bmc: mode bmc
+bmc: depth 5
+
+[engines]
+prove: smtbmc bitwuzla
+bmc: smtbmc bitwuzla
+cover: smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang -DSYNTHESIS -DOOO_NPHYS=36 -DOOO_ROB=4 -DOOO_CKPT=2 -DOOO_IQ=4 -DOOO_LQ=2 -DOOO_SQ=2 --top rename_fv ooo_pkg.sv free_list.sv map_table.sv busy_table.sv branch_ckpt.sv rename.sv rename_fv.sv
+prep -top rename_fv
+
+[files]
+../rtl/pkg/ooo_pkg.sv
+../rtl/rename/free_list.sv
+../rtl/rename/map_table.sv
+../rtl/rename/busy_table.sv
+../rtl/rename/branch_ckpt.sv
+../rtl/rename/rename.sv
+rename_fv.sv

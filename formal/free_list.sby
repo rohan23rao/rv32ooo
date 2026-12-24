@@ -1,0 +1,17 @@
+# Unbounded, by induction, at the real size: 64 physical registers.
+[options]
+mode prove
+depth 2
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+read_slang -DSYNTHESIS --top free_list_fv ooo_pkg.sv free_list.sv free_list_fv.sv
+prep -top free_list_fv
+
+[files]
+../rtl/pkg/ooo_pkg.sv
+../rtl/rename/free_list.sv
+free_list_fv.sv
