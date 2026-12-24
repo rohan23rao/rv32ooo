@@ -78,13 +78,14 @@ def label_cells(rep):
     """{instance: block}, buffers the flow added included"""
     cells = blocks.read(os.path.join(rep, "design.v"))
     lab = {c[1]: b for c, b in zip(cells, blocks.assign(cells))}
-    return {n: "clock" if n.startswith(("clkbuf", "clkload", "delaybuf")) else b for n, b in lab.items()}
+    return {n.replace("\\", ""): "clock" if n.startswith(("clkbuf", "clkload", "delaybuf")) else b
+            for n, b in lab.items()}
 
 
 def hpwl_by_block(rep, lab):
     tot = collections.Counter()
     for ln in open(os.path.join(rep, "nets.txt")):
-        n, sig, length, drv = ln.split()
+        n, sig, length, drv = ln.replace("\\", "").split()
         tot["clock" if sig == "CLOCK" else lab.get(drv, "other")] += float(length)
     return {k: round(v / 1000, 1) for k, v in tot.most_common()}
 
@@ -99,7 +100,7 @@ def picture(rep, lab, path, reg, img):
     die, core = [tuple(map(float, ln.split())) for ln in open(os.path.join(rep, "outline.txt"))]
     rects, pos = collections.defaultdict(list), {}
     for ln in open(os.path.join(rep, "cells.txt")):
-        n, master, x, y, w, h = ln.split()
+        n, master, x, y, w, h = ln.replace("\\", "").split()
         x, y, w, h = map(float, (x, y, w, h))
         pos[n] = (x + w / 2, y + h / 2)
         if master.startswith(("FILLER", "TAPCELL", "DECAP")):

@@ -57,14 +57,17 @@ module div (
     if (start_i) begin
       quo_q     <= a_neg ? -a_i : a_i;
       dvs_q     <= b_neg ? -b_i : b_i;
-      rem_q     <= '0;
       neg_quo_q <= (a_neg != b_neg) && (b_i != '0);
       neg_rem_q <= a_neg;
       is_rem_q  <= funct3_i[1];
     end else if (run_q) begin
       quo_q <= {quo_q[30:0], !diff[32]};
-      rem_q <= diff[32] ? shifted[31:0] : diff[31:0];
     end
+    // Cleared by masking, not by `if (start_i) rem_q <= '0`: that would become a
+    // synchronous reset, which has no clock gate. The clock would then reach
+    // rem_q earlier than quo_q, and the loop between them pays for it.
+    if (start_i || run_q)
+      rem_q <= (diff[32] ? shifted[31:0] : diff[31:0]) & {32{!start_i}};
   end
 
   logic [31:0] mag;
