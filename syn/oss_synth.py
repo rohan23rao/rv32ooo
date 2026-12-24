@@ -41,6 +41,9 @@ BLACKBOX = ("sram_1rw",)
 PDKS = {
     "asap7": {
         "lib": "/opt/pdk/asap7/merged/asap7_rvt_{corner}.lib",
+        # Small cells with pins the router cannot get at when they stand side
+        # by side. The platform files of OpenROAD-flow-scripts exclude them.
+        "dont_use": ("*x1p*", "*xp*"),
         "driver": "INVx2_ASAP7_75t_R",
         "buffer": "BUFx4_ASAP7_75t_R",
         "sram_ps": (200, 50),
@@ -107,13 +110,14 @@ def sv2v_convert(files):
 
 
 def yosys_script(design, top, lib, period_ps, outdir, max_fanout=16,
-                 flatten=True, abc_effort="high", clock_gate=0):
+                 flatten=True, abc_effort="high", clock_gate=0, dont_use=()):
     # Flops that share an enable get one clock gate instead of a mux each.
     # A synchronous reset becomes logic first, clockgate skips such flops.
     gate = (f"dfflegalize -cell $_DFF_P_ 01 -cell $_DFFE_PP_ 01 -cell $_DFF_PN?_ 01 "
             f"-cell $_DFFE_PN?P_ 01; opt_clean\nclockgate -pos ICGx1_ASAP7_75t_R ENA:CLK:GCLK -tie_lo SE "
             f"-min_net_size {clock_gate}" if clock_gate else "")
     bb = " ".join(BLACKBOX)
+    avoid = "".join(f" -dont_use {c}" for c in dont_use)
     flatten = " -flatten" if flatten else ""
     # `&dch -f` improves the result but needs a lot of memory on wide
     # combinational blocks. "low" drops it.
@@ -132,7 +136,7 @@ tee -o {outdir}/stat_premap.txt stat -top {top}
 # be read back to the RTL
 autoname t:$_DFF*_ t:$_SDFF*_ t:$_DLATCH*_
 dfflibmap -liberty {lib}
-abc -liberty {lib} -D {period_ps} -script +strash;{dch}&nf,-D,{period_ps};&put;buffer,-N,{max_fanout},-p;upsize,-D,{period_ps};dnsize,-D,{period_ps}
+abc -liberty {lib}{avoid} -D {period_ps} -script +strash;{dch}&nf,-D,{period_ps};&put;buffer,-N,{max_fanout},-p;upsize,-D,{period_ps};dnsize,-D,{period_ps}
 setundef -zero
 opt_clean -purge
 # no $display/$error may survive into the netlist
@@ -253,7 +257,7 @@ def one_run(args, lib, design, period_ps):
     with open(ys, "w") as f:
         f.write(yosys_script(design, args.top, lib, period_ps, outdir,
                              args.max_fanout, args.flatten,
-                             args.abc_effort, args.clock_gate))
+                             args.abc_effort, args.clock_gate, args.dont_use))
     t0 = time.time()
     log = os.path.join(outdir, "yosys.log")
     r = run(["yosys", "-q", "-l", log, ys])
@@ -268,7 +272,8 @@ def one_run(args, lib, design, period_ps):
         args.abc_effort = "low"
         with open(ys, "w") as f:
             f.write(yosys_script(design, args.top, lib, period_ps, outdir,
-                                 args.max_fanout, args.flatten, "low", args.clock_gate))
+                                 args.max_fanout, args.flatten, "low", args.clock_gate,
+                                 args.dont_use))
         t0 = time.time()
         r = run(["yosys", "-q", "-l", log, ys])
         wall = time.time() - t0
@@ -303,6 +308,7 @@ def one_run(args, lib, design, period_ps):
         "target_ps": period_ps, "sram": args.sram,
         "flattened": args.flatten,
         "abc_effort": args.abc_effort, "clock_gate": args.clock_gate,
+        "dont_use": args.dont_use,
         "cells": cells, "flops": flops, "area_um2": area,
         "fanout_buffers": nbuf,
         "sram_clk_to_q_ps": PDKS[args.pdk]["sram_ps"][0],
@@ -383,6 +389,9 @@ def main():
     ap.add_argument("--clock-gate", type=int, default=4, dest="clock_gate",
                     help="gate the clock of every group of at least this many "
                          "flops with the same enable; 0: no gating")
+    ap.add_argument("--routable", action="store_true",
+                    help="leave out the cells the layout flow leaves out, see "
+                         "dont_use above")
     ap.add_argument("--abc-effort", choices=("high", "low"), default="high",
                     dest="abc_effort",
                     help="high runs abc's &dch -f, which is where the memory "
@@ -407,6 +416,7 @@ def main():
                          "The black-box substitution is then the caller's "
                          "business, so --sram is ignored.")
     args = ap.parse_args()
+    args.dont_use = list(PDKS[args.pdk].get("dont_use", ())) if args.routable else []
     args.also_corner = [c for c in args.also_corner.split(",") if c]
 
     pdk = PDKS[args.pdk]

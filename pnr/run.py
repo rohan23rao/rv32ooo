@@ -22,6 +22,7 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--netlist", required=True)
     ap.add_argument("--period", type=int, required=True, help="ps")
+    ap.add_argument("--top", default="ooo_core")
     ap.add_argument("--regions", default="", help="a set from asap7/regions.tcl")
     ap.add_argument("--io-latency", default="", help="ps, clock delay of what is behind the ports")
     ap.add_argument("--cores", type=int, default=2)
@@ -36,7 +37,7 @@ def main():
                     f"clean; write_verilog -noattr -noexpr {net}"], check=True)
     subprocess.run([sys.executable, os.path.join(HERE, "blocks.py"), net,
                     os.path.join(out, "blocks.txt")], check=True)
-    env = [f"PNR_BLOCKS={out}/blocks.txt", f"PNR_NETLIST={net}", f"PNR_DIR={HERE}/asap7", f"PNR_PERIOD_PS={a.period}",
+    env = [f"PNR_TOP={a.top}", f"PNR_BLOCKS={out}/blocks.txt", f"PNR_NETLIST={net}", f"PNR_DIR={HERE}/asap7", f"PNR_PERIOD_PS={a.period}",
            f"PNR_REGIONS={a.regions}", f"PNR_IO_LATENCY_PS={a.io_latency}", f"WORK_HOME={out}", f"NUM_CORES={a.cores}",
            "FLOW_VARIANT=base"]
     for t in a.targets:
