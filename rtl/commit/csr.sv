@@ -1,0 +1,166 @@
+// Machine-mode CSRs and performance counters.
+//
+// A csr instruction reads at execution and its write is held until it
+// commits. It runs alone in the machine, so nothing between the two can see
+// or change the value.
+
+module csr
+  import ooo_pkg::*;
+(
+  input  logic          clk,
+  input  logic          rst_n,
+
+  // execute
+  input  logic          ex_valid_i,
+  input  logic [2:0]    ex_funct3_i,
+  input  logic [31:0]   ex_imm_i,       // {zimm, address}
+  input  logic [31:0]   ex_rs1_i,
+  input  logic          ex_rs1_zero_i,  // rs1 is x0: no write for set and clear
+  output logic [31:0]   ex_rdata_o,
+
+  // commit
+  input  commit_t [1:0] commit_i,
+  input  logic          trap_i,
+  input  exc_cause_t    trap_cause_i,
+  input  logic [31:0]   trap_tval_i,
+  input  pc_t           trap_pc_i,
+  input  logic          mret_i,
+  output pc_t           trap_vec_o,
+  output pc_t           mepc_o,
+
+  // events
+  input  logic          ev_mispredict_i,
+  input  logic          ev_dmiss_i,
+  input  logic          ev_imiss_i
+);
+
+  logic        mie_q, mpie_q;
+  pc_t         mtvec_q, mepc_q;
+  logic [31:0] mtval_q;
+  logic        mcause_int_q;
+  logic [4:0]  mcause_q;
+  logic [63:0] mcycle_q, minstret_q;
+  logic [31:0] hpm_q [3];
+
+  logic [11:0] addr;
+  logic [31:0] operand, wdata, rdata;
+  logic        we;
+
+  assign addr    = ex_imm_i[11:0];
+  assign operand = ex_funct3_i[2] ? {27'd0, ex_imm_i[16:12]} : ex_rs1_i;
+
+  always_comb begin
+    unique case (addr)
+      // MPP reads as machine mode, the only one there is
+      CSR_MSTATUS:   rdata = {19'd0, 2'b11, 3'd0, mpie_q, 3'd0, mie_q, 3'd0};
+      CSR_MTVEC:     rdata = {mtvec_q, 2'b00};
+      CSR_MEPC:      rdata = {mepc_q, 2'b00};
+      CSR_MCAUSE:    rdata = {mcause_int_q, 26'd0, mcause_q};
+      CSR_MTVAL:     rdata = mtval_q;
+      CSR_MCYCLE:    rdata = mcycle_q[31:0];
+      CSR_MCYCLEH:   rdata = mcycle_q[63:32];
+      CSR_MINSTRET:  rdata = minstret_q[31:0];
+      CSR_MINSTRETH: rdata = minstret_q[63:32];
+      CSR_MHPM3:     rdata = hpm_q[0];
+      CSR_MHPM4:     rdata = hpm_q[1];
+      CSR_MHPM5:     rdata = hpm_q[2];
+      default:       rdata = '0;
+    endcase
+  end
+  assign ex_rdata_o = rdata;
+
+  always_comb begin
+    unique case (ex_funct3_i[1:0])
+      2'b10:   wdata = rdata | operand;
+      2'b11:   wdata = rdata & ~operand;
+      default: wdata = operand;
+    endcase
+    we = (ex_funct3_i[1:0] == 2'b01) ||
+         (ex_funct3_i[2] ? (ex_imm_i[16:12] != 5'd0) : !ex_rs1_zero_i);
+  end
+
+  // ---- held until commit ----
+  logic        pend_q;
+  logic [11:0] pend_addr_q;
+  logic [31:0] pend_data_q;
+  logic        apply;
+
+  // it is the only instruction in the machine, so the next commit is its own
+  assign apply = pend_q && commit_i[0].valid;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      pend_q      <= 1'b0;
+      pend_addr_q <= '0;
+      pend_data_q <= '0;
+    end else if (ex_valid_i) begin
+      pend_q      <= we;
+      pend_addr_q <= addr;
+      pend_data_q <= wdata;
+    end else if (apply) begin
+      pend_q <= 1'b0;
+    end
+  end
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      mie_q        <= 1'b0;
+      mpie_q       <= 1'b0;
+      mtvec_q      <= '0;
+      mepc_q       <= '0;
+      mtval_q      <= '0;
+      mcause_int_q <= 1'b0;
+      mcause_q     <= '0;
+    end else if (trap_i) begin
+      mepc_q       <= trap_pc_i;
+      mcause_int_q <= 1'b0;
+      mcause_q     <= {1'b0, trap_cause_i};
+      mtval_q      <= trap_tval_i;
+      mpie_q       <= mie_q;
+      mie_q        <= 1'b0;
+    end else if (mret_i) begin
+      mie_q  <= mpie_q;
+      mpie_q <= 1'b1;
+    end else if (apply) begin
+      unique case (pend_addr_q)
+        CSR_MSTATUS: begin mie_q <= pend_data_q[3]; mpie_q <= pend_data_q[7]; end
+        CSR_MTVEC:   mtvec_q <= pend_data_q[31:2];
+        CSR_MEPC:    mepc_q  <= pend_data_q[31:2];
+        CSR_MCAUSE:  begin mcause_int_q <= pend_data_q[31]; mcause_q <= pend_data_q[4:0]; end
+        CSR_MTVAL:   mtval_q <= pend_data_q;
+        default:     ;
+      endcase
+    end
+  end
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      mcycle_q   <= '0;
+      minstret_q <= '0;
+      for (int i = 0; i < 3; i++) hpm_q[i] <= '0;
+    end else begin
+      mcycle_q   <= mcycle_q + 64'd1;
+      minstret_q <= minstret_q + 64'({1'b0, commit_i[0].valid} + {1'b0, commit_i[1].valid});
+      if (ev_mispredict_i) hpm_q[0] <= hpm_q[0] + 32'd1;
+      if (ev_dmiss_i)      hpm_q[1] <= hpm_q[1] + 32'd1;
+      if (ev_imiss_i)      hpm_q[2] <= hpm_q[2] + 32'd1;
+      // a write replaces the count of the instruction that does it
+      if (apply) begin
+        unique case (pend_addr_q)
+          CSR_MCYCLE:    mcycle_q[31:0]    <= pend_data_q;
+          CSR_MCYCLEH:   mcycle_q[63:32]   <= pend_data_q;
+          CSR_MINSTRET:  minstret_q[31:0]  <= pend_data_q;
+          CSR_MINSTRETH: minstret_q[63:32] <= pend_data_q;
+          CSR_MHPM3:     hpm_q[0] <= pend_data_q;
+          CSR_MHPM4:     hpm_q[1] <= pend_data_q;
+          CSR_MHPM5:     hpm_q[2] <= pend_data_q;
+          default:       ;
+        endcase
+      end
+    end
+  end
+
+  assign trap_vec_o = mtvec_q;
+  assign mepc_o     = mepc_q;
+
+endmodule : csr
