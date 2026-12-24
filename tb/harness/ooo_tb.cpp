@@ -41,7 +41,7 @@ static const uint32_t MEM_SIZE = 4u << 20;
 
 // ---------------------------------------------------------------- program
 struct Elf {
-  uint32_t tohost = 0, console = 0;
+  uint32_t tohost = 0, console = 0, roi = 0;
   bool load(const std::string& path, std::vector<uint8_t>& mem) {
     std::ifstream f(path, std::ios::binary);
     std::vector<uint8_t> b((std::istreambuf_iterator<char>(f)), {});
@@ -66,6 +66,7 @@ struct Elf {
         std::string n(reinterpret_cast<char*>(&b.at(stroff + u32(off + e))));
         if (n == "tohost") tohost = u32(off + e + 4);
         if (n == "console") console = u32(off + e + 4);
+        if (n == "roi") roi = u32(off + e + 4);
       }
     }
     return tohost != 0;
@@ -120,6 +121,8 @@ struct Sim {
   std::string console;
   bool log = false, failed = false, done = false;
   uint32_t exit_code = 0;
+  int roi_event = 0;                 // 1: measured region starts, 2: ends
+  bool roi_done = false;
   uint64_t commits = 0, traps = 0, last_commit_cycle = 0;
 
   void note(const char* fmt, ...) {
@@ -193,6 +196,7 @@ extern "C" void dut_commit(int pc_, int insn_, svBit wr, int rd, int data_, svBi
     if (a != maddr || ((d ^ mdata) & mask))
       return S->fail("store [%08x]=%08x, reference [%08x]=%08x", maddr, mdata & mask, a, d & mask);
     if (maddr == S->elf.console) S->console.push_back((char)mdata);
+    if (maddr == S->elf.roi && S->elf.roi) S->roi_event = mdata & 3;
     if (maddr == S->elf.tohost && mdata != 0) { S->done = true; S->exit_code = mdata; }
   }
 }
@@ -315,6 +319,8 @@ int main(int argc, char** argv) {
   };
   top.rst_n = 0;
   top.dump_i = 0;
+  top.stat_clear_i = 0;
+  top.stat_dump_i = 0;
   // assertions sample unreset state; let reset settle before arming them
   ctx.assertOn(false);
   for (int i = 0; i < 4; i++) tick();
@@ -323,6 +329,11 @@ int main(int argc, char** argv) {
 
   std::string why;
   while (!sim.done && !sim.failed && why.empty()) {
+    // the measured region starts and ends one cycle after its store commits
+    top.stat_clear_i = sim.roi_event == 1;
+    top.stat_dump_i  = sim.roi_event == 2;
+    if (sim.roi_event == 2) sim.roi_done = true;
+    sim.roi_event = 0;
     tick();
     cycle++;
     if (ctx.gotError() || ctx.gotFinish()) why = "assertion failed";
@@ -330,7 +341,8 @@ int main(int argc, char** argv) {
     else if (cycle >= max_cycles) why = "cycle limit";
   }
   if (!why.empty() && !sim.failed) sim.fail("%s at cycle %llu", why.c_str(), (unsigned long long)cycle);
-  if (!sim.failed) { top.dump_i = 1; tick(); }
+  // no measured region: report the whole run
+  if (!sim.failed) { top.dump_i = 1; top.stat_clear_i = 0; top.stat_dump_i = !sim.roi_done; tick(); }
 #if VM_TRACE_FST
   if (tfp) tfp->close();
 #endif

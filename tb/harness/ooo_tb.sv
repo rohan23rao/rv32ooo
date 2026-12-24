@@ -6,7 +6,9 @@ module ooo_tb
 (
   input  logic              clk,
   input  logic              rst_n,
-  input  logic              dump_i,        // print counters and coverage
+  input  logic              dump_i,        // report coverage
+  input  logic              stat_clear_i,  // the measured region starts
+  input  logic              stat_dump_i,   // and ends
 
   output logic              mem_req_valid_o,
   input  logic              mem_req_ready_i,
@@ -21,6 +23,6 @@ module ooo_tb
 
   monitor  u_mon (.clk, .rst_n);
   coverage u_cov (.clk, .rst_n, .dump_i);
-  stats    u_st  (.clk, .rst_n, .dump_i);
+  stats    u_st  (.clk, .rst_n, .clear_i(stat_clear_i), .dump_i(stat_dump_i));
 
 endmodule : ooo_tb

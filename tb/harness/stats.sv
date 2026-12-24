@@ -8,6 +8,7 @@ module stats
 (
   input logic clk,
   input logic rst_n,
+  input logic clear_i,
   input logic dump_i
 );
 
@@ -45,7 +46,7 @@ module stats
   assign a0 = s && v[0];
 
   always_ff @(posedge clk) begin
-    if (!rst_n) begin
+    if (!rst_n || clear_i) begin
       recovering_q <= 1'b0;
       cycles <= 0; insns <= 0; mispredicts <= 0; branches <= 0; imiss <= 0; dmiss <= 0;
       loads <= 0; stores <= 0; fwds <= 0; traps <= 0;
