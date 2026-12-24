@@ -28,8 +28,10 @@ module rob
   input  iq_uop_t [1:0]     disp_uop_i,
   input  preg_t [1:0]       disp_pd_old_i,
 
-  // completion: the three result buses and the store address
+  // completion: the three result buses and the store address. A branch is
+  // done when br_i says so.
   input  wb_t [2:0]         wb_i,
+  input  logic              wb1_br_i,
   input  logic              st_done_i,
   input  rob_idx_t          st_rob_i,
 
@@ -83,13 +85,23 @@ module rob
   assign h0 = ent_q[head_q];
   assign h1 = ent_q[head1];
 
-  assign ret[0] = (cnt_q != '0) && done_q[head_q] && !exc_q[head_q];
+  // An exception or mret at the head is seen in one cycle and flushes in the
+  // next, so that the flush leaves from a register. Nothing retires meanwhile:
+  // the head stays where it is, and nothing older can kill it.
+  logic take_q;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) take_q <= 1'b0;
+    else        take_q <= (cnt_q != '0) && !take_q
+                       && (exc_q[head_q] || (done_q[head_q] && h0.is_mret));
+  end
+
+  assign ret[0] = (cnt_q != '0) && done_q[head_q] && !exc_q[head_q] && (!h0.is_mret || take_q);
   assign ret[1] = ret[0] && !h0.is_mret
                && (cnt_q > CNT_W'(1)) && done_q[head1] && !exc_q[head1];
 
-  assign trap_o      = (cnt_q != '0) && exc_q[head_q];
-  assign mret_o      = ret[0] && h0.is_mret;
-  assign flush_o     = trap_o || mret_o;
+  assign trap_o      = take_q && !h0.is_mret;
+  assign mret_o      = take_q && h0.is_mret;
+  assign flush_o     = take_q;
   assign trap_pc_o   = h0.pc;
 
   always_comb begin
@@ -151,8 +163,9 @@ module rob
       exc_q  <= '0;
     end else begin
       for (int w = 0; w < 3; w++)
-        if (wb_i[w].valid) done_q[wb_i[w].rob] <= 1'b1;
-      if (st_done_i) done_q[st_rob_i] <= 1'b1;
+        if (wb_i[w].valid && !((w == 1) && wb1_br_i)) done_q[wb_i[w].rob] <= 1'b1;
+      if (st_done_i)  done_q[st_rob_i] <= 1'b1;
+      if (br_i.valid) done_q[br_i.rob] <= 1'b1;
       if (exc_br_i.valid)  exc_q[exc_br_i.rob]  <= 1'b1;
       if (exc_mem_i.valid) exc_q[exc_mem_i.rob] <= 1'b1;
       // last: a dispatch into an entry wins over a killed writer's leftovers

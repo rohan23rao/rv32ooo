@@ -238,7 +238,6 @@ module lsu
   // ---- M1 ----
   logic        m1_valid_q, m1_fwd_q, m1_part_q, m1_wr_q;
   lq_idx_t     m1_lq_q;
-  logic [31:0] m1_fdata_q;
   logic [1:0]  m1_off_q;
   logic [2:0]  m1_f3_q;
   preg_t       m1_pd_q;
@@ -255,7 +254,6 @@ module lsu
     m1_fwd_q   <= fwd_full;
     m1_part_q  <= ovl_v && !fwd_full;
     m1_bidx_q  <= ovl_idx;
-    m1_fdata_q <= s_data_q[ovl_idx];
     m1_off_q   <= p_addr[1:0];
     m1_f3_q    <= p_f3;
     m1_wr_q    <= l_wr_q[pick];
@@ -271,7 +269,10 @@ module lsu
 
   // align and extend; a forwarded word goes the same way as a cache word
   logic [31:0] m1_word, m1_shift, m1_data;
-  assign m1_word  = m1_fwd_q ? m1_fdata_q : dc_resp_data_i;
+  // The store may have left the queue since the search, but its data is still
+  // in the entry: a new store writes it three cycles after dispatch at the
+  // earliest.
+  assign m1_word  = m1_fwd_q ? s_data_q[m1_bidx_q] : dc_resp_data_i;
   assign m1_shift = m1_word >> {m1_off_q, 3'b000};
   always_comb begin
     unique case (m1_f3_q)

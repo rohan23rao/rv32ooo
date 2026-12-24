@@ -13,7 +13,7 @@
 // instructions, they block the ALU on port 0 and broadcast their tag.
 //
 //   multiply selected in t:   RR t+1   X1 t+2   X2 t+3   X3 t+4
-//   books and broadcasts in t+2, on the bus in t+4
+//   books in t+1, broadcasts in t+2, on the bus in t+4
 
 module execute
   import ooo_pkg::*;
@@ -42,6 +42,7 @@ module execute
   output logic [31:0]       agu_data_o,
 
   output br_res_t           br_o,
+  output logic              wb1_br_o,       // wb_o[1] belongs to a branch
   output exc_t              exc_br_o,
 
   // csr
@@ -178,17 +179,20 @@ module execute
   // ---- port 0: divider ----
   // One divide at a time, tracked from selection until its result is on the
   // bus, so that a kill at any point drops it.
-  typedef enum logic [2:0] {D_IDLE, D_WAIT, D_RUN, D_BUS1, D_BUS2} dstate_t;
+  typedef enum logic [2:0] {D_IDLE, D_WAIT, D_RUN, D_BOOK, D_BUS1, D_BUS2} dstate_t;
   dstate_t   d_state_q;
   br_mask_t  d_mask_q;
   tag_t      d_tag_q;
-  logic      div_done, div_kill, div_start, div_sel, div_book;
+  logic      div_done, div_kill, div_start, div_sel, div_book, mul_book;
 
   assign div_sel   = iss_valid_i[0] && (iss_uop_i[0].fu == FU_DIV);
   assign div_kill  = (d_state_q != D_IDLE) && (br_kill(br_o, d_mask_q) || flush_i);
   assign div_start = x0_div && x_live[0];
-  // the multiplier cannot wait, the divider can
-  assign div_book  = (d_state_q == D_RUN) && div_done && !x0_mul;
+  // The bus is booked for the next cycle. The multiplier cannot wait, the
+  // divider can.
+  assign mul_book  = rr_valid_q[0] && (rr_uop_q[0].fu == FU_MUL)
+                  && !br_kill(br_o, rr_mask_q[0]) && !flush_i;
+  assign div_book  = (d_state_q == D_RUN) && div_done && !mul_book;
 
   div u_div (
     .clk, .rst_n,
@@ -210,7 +214,8 @@ module execute
       unique case (d_state_q)
         D_IDLE:  if (div_sel)   d_state_q <= D_WAIT;
         D_WAIT:  if (div_start) d_state_q <= D_RUN;
-        D_RUN:   if (div_book)  d_state_q <= D_BUS1;
+        D_RUN:   if (div_book)  d_state_q <= D_BOOK;
+        D_BOOK:  d_state_q <= D_BUS1;
         D_BUS1:  d_state_q <= D_BUS2;
         default: d_state_q <= D_IDLE;
       endcase
@@ -225,12 +230,25 @@ module execute
     end
   end
 
-  assign div_busy_o = (d_state_q != D_IDLE);
+  // Its own flop, set from the selection on. It drops a cycle after the state
+  // is idle again.
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) div_busy_o <= 1'b0;
+    else        div_busy_o <= div_sel || (d_state_q != D_IDLE);
+  end
 
   // ---- port 0: result bus ----
-  assign late_slot_o       = x0_mul || div_book;
-  assign late_wake_o.valid = x0_mul ? x_uop_q[0].wr : (div_book && d_tag_q.wr);
-  assign late_wake_o.pd    = x0_mul ? x_uop_q[0].pd : d_tag_q.pd;
+  // from registers: this is where the wakeup loop starts
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      late_slot_o <= 1'b0;
+      late_wake_o <= '0;
+    end else begin
+      late_slot_o       <= mul_book || (div_book && !div_kill);
+      late_wake_o.valid <= mul_book ? rr_uop_q[0].wr : (div_book && !div_kill && d_tag_q.wr);
+      late_wake_o.pd    <= mul_book ? rr_uop_q[0].pd : d_tag_q.pd;
+    end
+  end
 
   always_comb begin
     if (m4_valid_q)
@@ -247,25 +265,39 @@ module execute
   logic        x1_br, x1_csr;
   exc_t        exc_br;
 
-  assign x1_br  = x_valid_q[1] && (x_uop_q[1].fu == FU_BR);
+  assign x1_br  = x_live[1] && (x_uop_q[1].fu == FU_BR);
   assign x1_csr = x_valid_q[1] && (x_uop_q[1].fu == FU_CSR);
 
   alu u_alu1 (.op_i(x_uop_q[1].alu_op), .a_i(x_a_q[1]), .b_i(x_b_q[1]), .y_o(alu1_y));
 
-  // A branch cannot be killed by itself, and no other resolves with it. An
-  // older exception flushing in this cycle overrides it everywhere.
+  // The comparison ends in a register and the whole core hears of it in the
+  // next cycle. What issues in between carries the branch's mask bit and is
+  // killed then. Until then the branch may not retire: the ROB marks it done
+  // from br_o, not from its result.
+  br_res_t br_x;
+  exc_t    exc_q;
   branch_unit u_branch (
     .valid_i (x1_br),
     .uop_i   (x_uop_q[1]),
     .a_i     (x_a_q[1]),
     .b_i     (x_b_q[1]),
-    .res_o   (br_o),
+    .res_o   (br_x),
     .link_o  (link),
     .exc_o   (exc_br)
   );
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      br_o  <= '0;
+      exc_q <= '0;
+    end else begin
+      br_o  <= br_x;
+      exc_q <= exc_br;
+    end
+  end
+  // an older exception flushing in this cycle overrides both
   always_comb begin
-    exc_br_o = exc_br;
-    exc_br_o.valid = exc_br.valid && !flush_i;
+    exc_br_o = exc_q;
+    exc_br_o.valid = exc_q.valid && !flush_i;
   end
 
   assign csr_valid_o    = x1_csr;
@@ -280,10 +312,11 @@ module execute
     wb[1].wr    = x_uop_q[1].wr;
     wb[1].pd    = x_uop_q[1].pd;
     wb[1].rob   = x_uop_q[1].rob;
-    wb[1].data  = x1_br ? link : (x1_csr ? csr_rdata_i : alu1_y);
+    wb[1].data  = (x_uop_q[1].fu == FU_BR) ? link : (x1_csr ? csr_rdata_i : alu1_y);
   end
 
-  assign wb_o = wb;
+  assign wb_o     = wb;
+  assign wb1_br_o = (x_uop_q[1].fu == FU_BR);
 
   // ---- port 2: address unit ----
   assign agu_valid_o = x_live[2];

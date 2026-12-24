@@ -73,6 +73,7 @@ module ooo_core
   logic              late_slot, div_busy;
   wb_t [1:0]         wb_x;
   wb_t               wb_load;
+  logic              wb1_br;
 
   logic              agu_valid;
   iq_uop_t           agu_uop;
@@ -182,6 +183,7 @@ module ooo_core
     .agu_addr_o     (agu_addr),
     .agu_data_o     (agu_data),
     .br_o           (br),
+    .wb1_br_o       (wb1_br),
     .exc_br_o       (exc_br),
     .csr_valid_o    (csr_valid),
     .csr_funct3_o   (csr_funct3),
@@ -233,6 +235,7 @@ module ooo_core
     .disp_uop_i    (disp_uop),
     .disp_pd_old_i (disp_pd_old),
     .wb_i          ({wb_load, wb_x[1], wb_x[0]}),
+    .wb1_br_i      (wb1_br),
     .st_done_i     (st_done),
     .st_rob_i      (st_rob),
     .exc_br_i      (exc_br),
