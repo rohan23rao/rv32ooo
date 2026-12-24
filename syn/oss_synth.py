@@ -107,7 +107,12 @@ def sv2v_convert(files):
 
 
 def yosys_script(design, top, lib, period_ps, outdir, max_fanout=16,
-                 flatten=True, abc_effort="high"):
+                 flatten=True, abc_effort="high", clock_gate=0):
+    # Flops that share an enable get one clock gate instead of a mux each.
+    # A synchronous reset becomes logic first, clockgate skips such flops.
+    gate = (f"dfflegalize -cell $_DFF_P_ 01 -cell $_DFFE_PP_ 01 -cell $_DFF_PN?_ 01 "
+            f"-cell $_DFFE_PN?P_ 01; opt_clean\nclockgate -pos ICGx1_ASAP7_75t_R ENA:CLK:GCLK -tie_lo SE "
+            f"-min_net_size {clock_gate}" if clock_gate else "")
     bb = " ".join(BLACKBOX)
     flatten = " -flatten" if flatten else ""
     # `&dch -f` improves the result but needs a lot of memory on wide
@@ -122,6 +127,7 @@ check -assert
 synth{flatten}
 # generic flop count, before the library renames them
 tee -o {outdir}/stat_premap.txt stat -top {top}
+{gate}
 # name the flops after the register they implement, so a timing report can
 # be read back to the RTL
 autoname t:$_DFF*_ t:$_SDFF*_ t:$_DLATCH*_
@@ -247,7 +253,7 @@ def one_run(args, lib, design, period_ps):
     with open(ys, "w") as f:
         f.write(yosys_script(design, args.top, lib, period_ps, outdir,
                              args.max_fanout, args.flatten,
-                             args.abc_effort))
+                             args.abc_effort, args.clock_gate))
     t0 = time.time()
     log = os.path.join(outdir, "yosys.log")
     r = run(["yosys", "-q", "-l", log, ys])
@@ -262,12 +268,17 @@ def one_run(args, lib, design, period_ps):
         args.abc_effort = "low"
         with open(ys, "w") as f:
             f.write(yosys_script(design, args.top, lib, period_ps, outdir,
-                                 args.max_fanout, args.flatten, "low"))
+                                 args.max_fanout, args.flatten, "low", args.clock_gate))
         t0 = time.time()
         r = run(["yosys", "-q", "-l", log, ys])
         wall = time.time() - t0
         text = open(log, errors="replace").read()
 
+    # Undefined bits instead of an error: yosys gets a part-select of an array
+    # element wrong when the element does not start at bit 0.
+    oob = [ln for ln in text.splitlines() if "out of bounds" in ln]
+    if oob:
+        raise SystemExit(f"{args.top}: the netlist would not match the RTL\n" + "\n".join(oob[:5]))
     if r.returncode != 0 or "ERROR" in text:
         sys.stderr.write("\n".join(
             l for l in text.splitlines() if "ERROR" in l) + "\n")
@@ -291,7 +302,7 @@ def one_run(args, lib, design, period_ps):
         "top": args.top, "pdk": args.pdk, "corner": args.corner,
         "target_ps": period_ps, "sram": args.sram,
         "flattened": args.flatten,
-        "abc_effort": args.abc_effort,
+        "abc_effort": args.abc_effort, "clock_gate": args.clock_gate,
         "cells": cells, "flops": flops, "area_um2": area,
         "fanout_buffers": nbuf,
         "sram_clk_to_q_ps": PDKS[args.pdk]["sram_ps"][0],
@@ -369,6 +380,9 @@ def main():
     ap.add_argument("--period", type=float, default=500.0,
                     help="abc delay target, in PICOSECONDS for every PDK -- "
                          "abc normalises the Liberty's own time unit")
+    ap.add_argument("--clock-gate", type=int, default=4, dest="clock_gate",
+                    help="gate the clock of every group of at least this many "
+                         "flops with the same enable; 0: no gating")
     ap.add_argument("--abc-effort", choices=("high", "low"), default="high",
                     dest="abc_effort",
                     help="high runs abc's &dch -f, which is where the memory "
